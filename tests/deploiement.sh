@@ -12,16 +12,19 @@ S
 printf '#!/bin/sh\necho "curl simulé"\n' > "$B/curl"
 chmod +x "$B"/*
 sudo mkdir -p /opt/sites/caddy
-# auto_https off : la CI ne doit pas demander de certificat pour le vrai domaine.
-printf '{\n\tauto_https off\n}\nimport /etc/caddy/sites/*.caddy\n' > "$B/Caddyfile"
+# local_certs : la CI ne doit pas demander de certificat pour le vrai domaine.
+printf '{\n\tlocal_certs\n\tskip_install_trust\n}\nimport /etc/caddy/sites/*.caddy\n' > "$B/Caddyfile"
 docker network create teabot_default
-docker run -d --name teabot-caddy --network teabot_default -v "$B/Caddyfile:/etc/caddy/Caddyfile:ro" \
+docker run -d --name teabot-caddy --network teabot_default -p 127.0.0.1:8443:443 -v "$B/Caddyfile:/etc/caddy/Caddyfile:ro" \
   -v /opt/sites/caddy:/etc/caddy/sites:ro caddy:2-alpine
 export NAVIREADER_CLE="$B/moderation.key" VPS=test@ici
 
 PATH="$B:$PATH" WEBHOOK="" deploiement/deployer.sh
 [[ "$(sudo stat -c %a /opt/navireader/.env)" == 600 ]]
-par_caddy() { docker exec teabot-caddy wget -qO- --header "Host: navireader.transiplan.fr" "http://127.0.0.1:443$1"; }
+par_caddy() {
+  curl -fsSk --retry 6 --retry-delay 2 --retry-all-errors --max-time 10 \
+    --resolve navireader.transiplan.fr:8443:127.0.0.1 "https://navireader.transiplan.fr:8443$1"
+}
 par_caddy /v1/sante | grep '"ok": *true'
 par_caddy /v1/arrets.json | grep ODbL
 AVANT=$(sudo md5sum /opt/navireader/.env)
