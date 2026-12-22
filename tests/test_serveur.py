@@ -322,6 +322,7 @@ async def test_discord_groupe_melange_et_neutralise(tmp_path):
         await b.envoyer(tel, tel.arret("Cocteau", gps=True), tel.arret("Chez *moi_", 2, "manuelle"))
         await b.envoyer(tel, tel.arret("Cocteau", gps=True))            # déjà connu : pas de nouvelle alerte
         assert recus == []
+        assert await b.s.discord.essai() and "en ligne" in recus.pop()["content"]
         await b.s.discord.vider()
         [m] = recus
         assert m["allowed_mentions"] == {"parse": []} and "2 nouveauté(s)" in m["content"]

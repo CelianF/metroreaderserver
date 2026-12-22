@@ -8,14 +8,19 @@ Aucune route web n'y mène.
     rouvrir CLE            rend l'arrêt au vote
     supprimer CLE [NOM]    efface un nom, ou tout l'arrêt
     exporter               les voix scellées, pour outils/moderation.py
+    essai                  envoie un message d'essai sur Discord
     appliquer              lit sur l'entrée ce que outils/moderation.py a décidé
 """
 
+import asyncio
 import base64
 import json
 import sys
 from pathlib import Path
 
+import aiohttp
+
+from .alertes import Discord
 from .base import Base, semaine
 from .config import Config
 
@@ -64,6 +69,15 @@ def main(args: list[str], base: Base, entree=sys.stdin, sortie=sys.stdout) -> in
     return 0
 
 
+async def essai(webhook: str) -> bool:
+    async with aiohttp.ClientSession() as s:
+        return await Discord(webhook, s).essai()
+
+
 if __name__ == "__main__":
     c = Config.lire()
+    if sys.argv[1:] == ["essai"]:       # un message d'essai sur Discord
+        bon = asyncio.run(essai(c.webhook))
+        print("Message d'essai envoyé sur Discord." if bon else "Discord n'a pas accepté le message.")
+        sys.exit(0 if bon else 1)
     sys.exit(main(sys.argv[1:], Base(Path(c.dossier) / "navireader.db", c.cle_base, c.cle_moderation, c.base_max_mo)))

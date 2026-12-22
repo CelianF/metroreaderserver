@@ -1,7 +1,13 @@
+# sqlcipher3 n'est livré qu'en source pour Python 3.13 : on le compile à part, sans
+# embarquer le compilateur. -O1 garde la mémoire basse, la machine n'ayant pas de swap.
+FROM python:3.13 AS roues
+COPY requirements.txt .
+RUN CFLAGS="-O1 -g0" pip wheel --no-cache-dir -w /roues -r requirements.txt
+
 FROM python:3.13-slim
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY --from=roues /roues /tmp/roues
+RUN pip install --no-cache-dir --no-index /tmp/roues/*.whl && rm -rf /tmp/roues
 COPY navireader navireader
 COPY donnees donnees
 # /data appartient à l'utilisateur du service : le volume en hérite à sa création.

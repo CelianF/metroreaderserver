@@ -60,11 +60,17 @@ class Discord:
                 m = m[:1800] + "\n… la suite : `admin liste`"
             await self._poster(m)
 
-    async def _poster(self, contenu: str) -> None:
+    async def essai(self) -> bool:
+        return await self._poster("🚏 NaviReader est en ligne : les nouveaux arrêts arriveront ici.")
+
+    async def _poster(self, contenu: str) -> bool:
         try:
             async with self._session.post(self._url, json={"content": contenu, "allowed_mentions": {"parse": []}},
+                                          headers={"User-Agent": "NaviReader (https://github.com/CelianF/metroreaderserver, 1)"},
                                           timeout=aiohttp.ClientTimeout(total=10)) as r:
                 if r.status >= 300:
                     journal.warning("Discord a répondu %s", r.status)
+                return r.status < 300
         except Exception as e:  # le message d'une erreur aiohttp peut contenir l'URL
             journal.warning("Discord injoignable : %s", type(e).__name__)
+            return False

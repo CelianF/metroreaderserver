@@ -99,7 +99,17 @@ Depuis un ordinateur qui a accès au VPS :
 VPS=utilisateur@machine deploiement/deployer.sh
 ```
 
-Le premier passage crée les secrets et demande le webhook Discord. La clé privée de modération reste
+Pour déployer ensuite depuis GitHub (Actions > deployer), une seule fois :
+
+```bash
+VPS=utilisateur@machine deploiement/cle-github.sh
+```
+
+La clé créée est bridée sur le VPS à [`mise-a-jour.sh`](deploiement/mise-a-jour.sh) : elle met à jour
+ce conteneur ou revient en arrière, rien d'autre. `compose.yml`, Caddy et `.env` ne changent que par
+`deployer.sh`.
+
+Le premier passage de `deployer.sh` crée les secrets et demande le webhook Discord. La clé privée de modération reste
 dans `~/.navireader/moderation.key` : la garder, avec une copie de `CLE_BASE`, dans un gestionnaire de
 mots de passe. Pour que le bannissement survive à une réinstallation, ajouter les variables `DC_*` de
 [`.env.example`](.env.example).

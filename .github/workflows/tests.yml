@@ -12,4 +12,10 @@ jobs:
         with: {python-version: "3.13"}
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q
-      - run: docker build -t navireader .
+  deploiement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck deploiement/*.sh tests/*.sh
+      - run: tests/deploiement.sh

@@ -1,0 +1,29 @@
+# À la main, depuis main seulement. La clé est bridée sur le VPS à mise-a-jour.sh.
+name: deployer
+on:
+  workflow_dispatch:
+    inputs:
+      ordre:
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+permissions: {}
+concurrency:
+  group: deployer
+jobs:
+  deployer:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - env:
+          CLE: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOTES: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          CIBLE: ${{ secrets.DEPLOY_TARGET }}
+          ORDRE: ${{ inputs.ordre == 'rollback' && 'rollback' || format('deploy {0}', github.sha) }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$CLE" > ~/.ssh/cle)
+          printf '%s\n' "$HOTES" > ~/.ssh/known_hosts
+          ssh -n -i ~/.ssh/cle -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$CIBLE" "$ORDRE"
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors https://navireader.transiplan.fr/v1/sante

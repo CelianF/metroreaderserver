@@ -8,42 +8,55 @@ cd "$(dirname "$0")/.."
 : "${VPS:?VPS=utilisateur@machine deploiement/deployer.sh}"
 [[ -z "$(git status --porcelain)" ]] || { echo "Dépôt non propre : on ne déploie que du code publié." >&2; exit 1; }
 D=/opt/navireader
+# -n : une commande distante ne doit pas avaler l'entrée du script.
+distant() { ssh -n "$VPS" "$1"; }
 
 echo "== Espace et mémoire"
-ssh "$VPS" 'df -h / | tail -1; free -m | sed -n 2p
-  [ "$(df --output=avail -m / | tail -1)" -gt 3000 ] || { echo "Moins de 3 Go libres : on s arrete." >&2; exit 1; }'
+distant 'set -e; df -h / | tail -1; free -m | sed -n 2p
+  [ "$(df --output=avail -m / | tail -1)" -gt 3000 ] || { echo "Moins de 3 Go libres : arrêt." >&2; exit 1; }
+  [ "$(free -m | sed -n 2p | tr -s " " | cut -d" " -f7)" -gt 700 ] || { echo "Moins de 700 Mo de mémoire libre : arrêt." >&2; exit 1; }
+  sudo -n docker inspect teabot-caddy >/dev/null'
 
-if ! ssh "$VPS" "sudo test -s $D/.env"; then
+if distant "sudo -n test -s $D/.env"; then
+  echo "== Secrets déjà en place"
+else
   echo "== Premier déploiement : secrets"
-  [[ -d .venv ]] || { python3 -m venv .venv; .venv/bin/pip install -q pynacl; }
+  [[ -x .venv/bin/python ]] || python3 -m venv .venv
+  .venv/bin/python -c "import nacl" 2>/dev/null || .venv/bin/pip install -q pynacl
   PUBLIQUE=$(.venv/bin/python outils/moderation.py cles)
-  read -rsp "Webhook Discord (vide pour aucun) : " WEBHOOK; echo
+  if [[ -z "${WEBHOOK+x}" ]]; then
+    read -rsp "Colle le webhook Discord puis Entrée (rien ne s'affiche, vide pour aucun) : " WEBHOOK; echo
+  fi
   # Par l'entrée standard : rien dans la liste des processus ni dans l'historique du shell.
   printf 'CLE_MODERATION_PUBLIQUE=%s\nDISCORD_WEBHOOK=%s\nDIGEST_MINUTES=60\n' "$PUBLIQUE" "$WEBHOOK" |
-    ssh "$VPS" "sudo sh -c 'umask 077; mkdir -p $D; { cat; echo CLE_BASE=\$(openssl rand -hex 32); echo CLE_DEFIS=\$(openssl rand -hex 32); } > $D/.env'"
+    ssh "$VPS" "sudo -n sh -c 'set -e; umask 077; mkdir -p $D; chmod 755 $D; { cat; echo CLE_BASE=\$(openssl rand -hex 32); echo CLE_DEFIS=\$(openssl rand -hex 32); } > $D/.env.neuf; mv $D/.env.neuf $D/.env'"
 fi
 
-echo "== Code $(git rev-parse --short HEAD)"
-git archive HEAD | ssh "$VPS" "sudo rm -rf $D/source.neuf && sudo mkdir -p $D/source.neuf && sudo tar x -C $D/source.neuf \
-  && sudo ln -sf $D/.env $D/source.neuf/.env && sudo rm -rf $D/source && sudo mv $D/source.neuf $D/source"
-ssh "$VPS" "sudo docker image inspect navireader:courant >/dev/null 2>&1 && sudo docker tag navireader:courant navireader:precedent; \
-  cd $D/source && sudo docker compose -p navireader up -d --build --wait"
+echo "== Code $(git rev-parse --short HEAD) (la première construction prend quelques minutes)"
+git archive HEAD | ssh "$VPS" "set -e; sudo -n rm -rf $D/source.neuf; sudo -n mkdir -p $D/source.neuf; sudo -n tar x -C $D/source.neuf
+  sudo -n ln -sf $D/.env $D/source.neuf/.env; sudo -n rm -rf $D/source; sudo -n mv $D/source.neuf $D/source"
+distant "set -e; if sudo -n docker image inspect navireader:courant >/dev/null 2>&1; then sudo -n docker tag navireader:courant navireader:precedent; fi
+  sudo -n docker build -q -t navireader:courant $D/source
+  sudo -n docker compose -p navireader --project-directory $D/source up -d --no-build --wait"
 
 echo "== Caddy"
 # Un extrait cassé couperait aussi teabot.fr au prochain redémarrage : on le retire s'il ne valide pas.
-ssh "$VPS" "set -e; F=/opt/sites/caddy/navireader.caddy
-  C='sudo docker exec teabot-caddy caddy'; O='--config /etc/caddy/Caddyfile --adapter caddyfile'
-  if ! sudo cmp -s $D/source/deploiement/navireader.caddy \$F; then
-    sudo cp \$F /tmp/navireader.caddy.avant 2>/dev/null || true
-    sudo install -m 644 $D/source/deploiement/navireader.caddy \$F
-    if ! \$C validate \$O; then
-      sudo rm \$F; [ -f /tmp/navireader.caddy.avant ] && sudo mv /tmp/navireader.caddy.avant \$F
+distant "set -e; F=/opt/sites/caddy/navireader.caddy; A=$D/navireader.caddy.avant
+  C='sudo -n docker exec teabot-caddy caddy'; O='--config /etc/caddy/Caddyfile --adapter caddyfile'
+  if ! sudo -n cmp -s $D/source/deploiement/navireader.caddy \$F; then
+    sudo -n rm -f \$A; if sudo -n test -f \$F; then sudo -n cp \$F \$A; fi
+    sudo -n install -m 644 $D/source/deploiement/navireader.caddy \$F
+    if ! \$C validate \$O >/dev/null 2>&1; then
+      sudo -n rm \$F; if sudo -n test -f \$A; then sudo -n mv \$A \$F; fi
       echo 'Extrait Caddy refusé, retiré.' >&2; exit 1
     fi
     \$C reload \$O
   fi"
 
 echo "== Vérification"
-curl -fsS --retry 8 --retry-delay 4 --retry-all-errors https://navireader.transiplan.fr/v1/sante; echo
-curl -fsS https://navireader.transiplan.fr/v1/arrets.json | head -c 200; echo
-echo "Retour arrière : ssh $VPS 'sudo docker tag navireader:precedent navireader:courant && cd $D/source && sudo docker compose -p navireader up -d --no-build'"
+curl -fsS --retry 12 --retry-delay 5 --retry-all-errors https://navireader.transiplan.fr/v1/sante; echo
+if distant "sudo -n grep -q '^DISCORD_WEBHOOK=.' $D/.env"; then
+  distant "sudo -n docker exec navireader python -m navireader.admin essai" || echo "Le serveur marche, mais Discord n'a pas répondu : vérifie le webhook dans $D/.env." >&2
+fi
+echo "En ligne : https://navireader.transiplan.fr/v1/arrets.json"
+echo "Retour arrière : ssh $VPS 'sudo docker tag navireader:precedent navireader:courant && sudo docker compose -p navireader --project-directory $D/source up -d --no-build'"
