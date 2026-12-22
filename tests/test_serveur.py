@@ -362,6 +362,21 @@ async def test_la_liste_ne_se_lit_pas_depuis_le_web(tmp_path):
         assert (await b.brut(tel, "/v1/arrets", corps, signature)).status == 401             # rejouée
 
 
+@joue
+async def test_corrections_servies_a_l_app(tmp_path):
+    async with Banc(tmp_path) as b:
+        tel, _ = await b.inscrire()
+        assert (await b.c.post("/v1/corrections")).status == 400
+        r = await b.poster(tel, "/v1/corrections")
+        d = await r.json()
+        assert r.status == 200 and d["version"] == 1 and d["arrets"] and d["lignes"] and d["portes"]
+        # Ce que l'app exige pour décoder chaque table.
+        assert all({"provider_id", "location_id", "mode", "name"} <= set(x) for x in d["arrets"])
+        assert all({"provider_id", "line_id", "mode", "public_id"} <= set(x) for x in d["lignes"])
+        assert all({"provider_id", "location_id", "gate"} <= set(x) for x in d["portes"])
+        assert (await b.poster(tel, "/v1/corrections", etag=r.headers["ETag"])).status == 204
+
+
 def test_secrets_exiges_et_jamais_affiches():
     with pytest.raises(ConfigInvalide) as e:
         Config.lire({"CLE_BASE": "secret-trop-court"})

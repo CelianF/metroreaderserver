@@ -37,6 +37,7 @@ MODES = PAR_LIGNE | FERRES
 ORIGINES = {"gps", "ligne", "manuelle", "communaute", "inconnue"}
 CHAMPS = {"exploitant", "mode", "ligne", "course", "code", "tag"}
 REFERENTIEL = Path(__file__).parent.parent / "donnees/referentiel.json"
+CORRECTIONS = Path(__file__).parent.parent / "donnees/corrections.json"
 
 
 SERVICE = web.AppKey("service", object)
@@ -75,6 +76,7 @@ class Service:
         self.q_global = Quota(config.ecritures_par_jour, 86400)
         self.a_publier = asyncio.Event()
         self.publie = self.publie_gz = self.etag = None
+        self.corrections = self.fichier(CORRECTIONS.read_bytes())
         self.plein = False
 
     # ── Publication
@@ -99,8 +101,12 @@ class Service:
             arrets.append(e)
         self.publie = json.dumps({"version": 1, "licence": "ODbL-1.0", "arrets": arrets},
                                  ensure_ascii=False, separators=(",", ":")).encode()
-        self.publie_gz = gzip.compress(self.publie, 6, mtime=0)
-        self.etag = f'"{sha256(self.publie).hexdigest()[:20]}"'
+        _, self.publie_gz, self.etag = self.fichier(self.publie)
+
+    @staticmethod
+    def fichier(brut: bytes) -> tuple[bytes, bytes, str]:
+        """Un fichier à servir : tel quel, compressé, et son empreinte."""
+        return brut, gzip.compress(brut, 6, mtime=0), f'"{sha256(brut).hexdigest()[:20]}"'
 
     # ── Authentification
 
@@ -193,14 +199,22 @@ class Service:
     async def r_arrets(self, r: web.Request) -> web.Response:
         """La liste, pour l'app seulement : tant que peu de gens partagent, la carte des arrêts
         nommés dessine leur quartier. Elle ne se lit donc pas depuis le web."""
+        return await self.servir(r, lambda: (self.publie, self.publie_gz, self.etag))
+
+    async def r_corrections(self, r: web.Request) -> web.Response:
+        """Les corrections que l'app embarque aussi : ici, elles changent sans mise à jour de l'app."""
+        return await self.servir(r, lambda: self.corrections)
+
+    async def servir(self, r: web.Request, fichier) -> web.Response:
         d, _ = await self.signe(r, banni_admis=True)    # un banni n'écrit plus, mais lit encore
-        entetes = {"ETag": self.etag, "Cache-Control": "no-store"}
-        if d.get("etag") == self.etag:
+        brut, gz, etag = fichier()
+        entetes = {"ETag": etag, "Cache-Control": "no-store"}
+        if d.get("etag") == etag:
             return web.Response(status=204, headers=entetes)
         if "gzip" in r.headers.get("Accept-Encoding", ""):
-            return web.Response(body=self.publie_gz, content_type="application/json",
+            return web.Response(body=gz, content_type="application/json",
                                 headers=entetes | {"Content-Encoding": "gzip"})
-        return web.Response(body=self.publie, content_type="application/json", headers=entetes)
+        return web.Response(body=brut, content_type="application/json", headers=entetes)
 
     async def r_defi(self, r):
         return web.json_response({"defi": self.defi()}, headers={"Cache-Control": "no-store"})
@@ -360,6 +374,7 @@ def creer(config: Config, racine: bytes = RACINE_APPLE) -> web.Application:
     app[SERVICE] = s
     app.router.add_get("/v1/sante", s.r_sante)
     app.router.add_post("/v1/arrets", s.r_arrets)
+    app.router.add_post("/v1/corrections", s.r_corrections)
     app.router.add_get("/v1/defi", s.r_defi)
     app.router.add_post("/v1/appareils", s.r_appareils)
     app.router.add_post("/v1/contributions", s.r_contributions)

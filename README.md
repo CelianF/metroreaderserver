@@ -93,6 +93,7 @@ d'arrêt ; liens, numéros de téléphone et répétitions sont refusés. Voir [
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 .venv/bin/python -m pytest
 python3 outils/referentiel.py ../metroreader/metroreader/Data   # après une mise à jour des tables de l'app
+python3 outils/corrections.py ../metroreader/metroreader/Data   # après une retouche de ses corrections
 ```
 
 ## Déployer
