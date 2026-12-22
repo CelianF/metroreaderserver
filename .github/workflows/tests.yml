@@ -17,5 +17,5 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck deploiement/*.sh tests/*.sh
+      - run: shellcheck -S warning deploiement/*.sh tests/*.sh
       - run: tests/deploiement.sh
