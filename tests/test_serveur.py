@@ -19,7 +19,7 @@ from cryptography.x509.oid import NameOID
 from nacl.public import PrivateKey
 
 from navireader import admin, attest
-from navireader.app import SERVICE, creer
+from navireader.app import SERVICE, TABLES, charger_tables, creer
 from navireader.base import Base
 from navireader.config import Config, ConfigInvalide
 from outils.moderation import bannir
@@ -363,18 +363,42 @@ async def test_la_liste_ne_se_lit_pas_depuis_le_web(tmp_path):
 
 
 @joue
-async def test_corrections_servies_a_l_app(tmp_path):
+async def test_tables_servies_a_l_app(tmp_path):
     async with Banc(tmp_path) as b:
         tel, _ = await b.inscrire()
-        assert (await b.c.post("/v1/corrections")).status == 400
-        r = await b.poster(tel, "/v1/corrections")
-        d = await r.json()
-        assert r.status == 200 and d["version"] == 1 and d["arrets"] and d["lignes"] and d["portes"]
-        # Ce que l'app exige pour décoder chaque table.
-        assert all({"provider_id", "location_id", "mode", "name"} <= set(x) for x in d["arrets"])
-        assert all({"provider_id", "line_id", "mode", "public_id"} <= set(x) for x in d["lignes"])
-        assert all({"provider_id", "location_id", "gate"} <= set(x) for x in d["portes"])
-        assert (await b.poster(tel, "/v1/corrections", etag=r.headers["ETag"])).status == 204
+        assert (await b.c.post("/v1/donnees")).status == 400
+        assert (await b.poster(tel, "/v1/donnees")).status == 400
+        d = await (await b.poster(tel, "/v1/donnees", connues={})).json()
+        assert {"Prix", "Tariffs", "StopCorrections"} <= set(d["noms"]) and set(d["tables"]) == set(d["noms"])
+        # Seule la table périmée revient ; l'empreinte est celle des octets du fichier.
+        connues = {n: sha256(t.encode()).hexdigest() for n, t in d["tables"].items()}
+        r = await (await b.poster(tel, "/v1/donnees", connues=connues | {"Prix": "vieille", "Inconnue": "x"})).json()
+        assert list(r["tables"]) == ["Prix"] and r["tables"]["Prix"] == (TABLES / "Prix.json").read_text()
+
+
+def test_tables_lisibles_par_l_app():
+    """Ce que l'app exige pour décoder chaque table : modifiées ici à la main, elles se vérifient ici."""
+    lire = lambda n: json.loads((TABLES / f"{n}.json").read_text(encoding="utf-8"))
+    code = lambda c: int(c, 16) if c.lower().startswith("0x") else int(c)
+    prix, tarifs = lire("Prix"), lire("Tariffs")
+    assert type(prix["annee"]) is int and prix["libertePlusRail"] > 0 and prix["libertePlusSurface"] > 0
+    codes = [code(f["code"]) for f in prix["forfaits"]]
+    assert len(codes) == len(set(codes)) and {0, 2} <= {code(f["code"]) for f in prix["forfaits"] if f.get("prix")}
+    assert all(f["periode"] in ("jour", "semaine", "mois", "annee") and f.get("prix", 0) >= 0 for f in prix["forfaits"])
+    # Un forfait se pousse en deux endroits : son nom dans Tariffs, son prix dans Prix.
+    noms = [code(t["code"]) for t in tarifs["tariffs"]]
+    assert all(t["name"] for t in tarifs["tariffs"]) and set(codes) <= set(noms) and len(noms) == len(set(noms))
+    for nom, champs in {"StopCorrections": {"provider_id", "location_id", "mode", "name"},
+                        "LineCorrections": {"provider_id", "line_id", "mode", "public_id"},
+                        "GateCorrections": {"provider_id", "location_id", "gate"},
+                        "CorrespondancesVoiePublique": {"nom", "gares"}}.items():
+        assert all(champs <= set(x) for x in lire(nom)), nom
+
+
+def test_table_abimee_refusee_au_demarrage(tmp_path):
+    (tmp_path / "Prix.json").write_text("{")
+    with pytest.raises(ValueError):
+        charger_tables(tmp_path)
 
 
 def test_secrets_exiges_et_jamais_affiches():

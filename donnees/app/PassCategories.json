@@ -1,0 +1,110 @@
+{
+  "categories": [
+    {
+      "folder": "Originaux",
+      "name": "Originaux",
+      "images": [
+        "Découverte",
+        "Easy",
+        "EasyCarton",
+        "Local Carton",
+        "Nominatif",
+        "Pass iOS",
+        "Pass Local"
+      ]
+    },
+    {
+      "folder": "Anciens",
+      "name": "Anciens",
+      "images": [
+        "Carte Orange",
+        "Navigo STIF",
+        "Navigo STIF 2"
+      ]
+    },
+    {
+      "folder": "Spéciaux",
+      "name": "Spéciaux",
+      "images": [
+        "Aéroport",
+        "Anti-Polution",
+        "Catacombes",
+        "Octobre",
+        "Pride",
+        "Septembre",
+        "Ticket T+"
+      ]
+    },
+    {
+      "folder": "JO",
+      "name": "JO",
+      "images": [
+        "EasyJO",
+        "PassJObleu",
+        "PassJOjaune",
+        "PassJOnoir",
+        "PassJOrouge",
+        "PassJOvert",
+        "PhrygeJO",
+        "PhrygeJOP"
+      ]
+    },
+    {
+      "folder": "Lignes",
+      "name": "Lignes",
+      "images": [
+        "Cable C1",
+        "Métro 13",
+        "Métro 15",
+        "Métro 4",
+        "RER A",
+        "RER B",
+        "SGP 15-16-17"
+      ]
+    },
+    {
+      "folder": "Schol'R",
+      "name": "Schol'R",
+      "images": [
+        "2018-2019",
+        "2019-2020",
+        "2020-2021",
+        "2021-2022",
+        "2022-2023",
+        "2023-2024",
+        "2024-2025",
+        "2025-2026",
+        "2026-2027"
+      ]
+    },
+    {
+      "folder": "Entreprises",
+      "name": "Entreprises",
+      "images": [
+        "Carmillon",
+        "RATP",
+        "Optile",
+        "Optile Bleu",
+        "Optile Gold"
+      ]
+    },
+    {
+      "folder": "Exterieurs",
+      "name": "Exterieurs",
+      "images": [
+        "AURA",
+        "Istanbul",
+        "Navegante Lisbone",
+        "New York Metro Card",
+        "Opus Montréal",
+        "Oyester Londres",
+        "PassPass Lille",
+        "RTM Marseille",
+        "Rabat",
+        "Suica",
+        "T-mobilitat",
+        "TCL Lyon"
+      ]
+    }
+  ]
+}

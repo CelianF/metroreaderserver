@@ -93,7 +93,7 @@ d'arrêt ; liens, numéros de téléphone et répétitions sont refusés. Voir [
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 .venv/bin/python -m pytest
 python3 outils/referentiel.py ../metroreader/metroreader/Data   # après une mise à jour des tables de l'app
-python3 outils/corrections.py ../metroreader/metroreader/Data   # après une retouche de ses corrections
+python3 outils/donnees_app.py ../metroreader/metroreader/Data   # après une retouche de ses autres tables
 ```
 
 ## Déployer
@@ -118,6 +118,19 @@ Le premier passage de `deployer.sh` crée les secrets et demande le webhook Disc
 dans `~/.navireader/moderation.key` : la garder, avec une copie de `CLE_BASE`, dans un gestionnaire de
 mots de passe. Pour que le bannissement survive à une réinstallation, ajouter les variables `DC_*` de
 [`.env.example`](.env.example).
+
+## Changer un prix ou un forfait dans l'app
+
+Les tables de [`donnees/app/`](donnees/app) remplacent celles que l'app embarque, chez ceux qui ont
+accepté le partage, sans passer par l'App Store. Depuis GitHub : modifier le fichier, valider, attendre que
+les tests passent, puis Actions > deployer. L'app les prend dans l'heure et s'en sert au lancement suivant.
+
+- **Un prix** : `Prix.json`. `prix` en euros ; sans lui, l'app sait la période mais pas le montant.
+- **Un forfait** : `Tariffs.json` pour son code et son nom, `Prix.json` pour sa période et son prix.
+- **Toute autre table de l'app** : la déposer ici sous le même nom (`NavigoLines.json`…). La retirer rend
+  à l'app la sienne. Une table que l'app ne sait pas lire est ignorée.
+
+Reporter ensuite le changement dans l'app, pour ceux qui n'ont pas accepté le partage.
 
 ## Modérer
 

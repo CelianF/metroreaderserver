@@ -1,0 +1,196 @@
+[
+  {
+    "provider_id": 235,
+    "line_id": 1,
+    "mode": "Bus urbain",
+    "public_id": "C02161",
+    "remplace": null,
+    "constate": "2026-09-10",
+    "raison": "La table livrée range 5431, 5435 et 5477 sous les courses 1 et 75 à la fois. Le référentiel de l'exploitant donne la course 1 à la 5431.",
+    "fonde_sur": "référentiel exploitant"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 4,
+    "mode": "Bus urbain",
+    "public_id": "C01035",
+    "remplace": null,
+    "constate": "2026-09-10",
+    "raison": "La table livrée range 5436 et 5474 sous la course 4. Le référentiel de l'exploitant donne la course 4 à la 5474, et la 76 à la 5436.",
+    "fonde_sur": "référentiel exploitant"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 39,
+    "mode": "Bus urbain",
+    "public_id": "C02806",
+    "remplace": null,
+    "constate": "2026-09-10",
+    "raison": "Course absente de la table livrée, et ligne absente aussi : le référentiel écrit son code « 000-535-205 », ponctué de tirets là où les autres n'en portent pas, et la génération l'écarte. Ne publiant pour elle ni libellé ni couleur, il la laissait s'afficher en gris : la correction les porte donc elle-même. La 5404 est bleu clair sur le terrain, comme la 5403 avec qui elle roule, et reprend le 8ad3de sur noir que le référentiel publie pour celle-ci sous C01601.",
+    "fonde_sur": "référentiel exploitant",
+    "name": "5404",
+    "background_color": "8ad3de",
+    "text_color": "000000"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 75,
+    "mode": "Bus urbain",
+    "public_id": "C01033",
+    "remplace": null,
+    "constate": "2026-09-10",
+    "raison": "Course partagée dans la table livrée entre 5431, 5435 et 5477. Le référentiel de l'exploitant donne la course 75 à la 5435.",
+    "fonde_sur": "référentiel exploitant"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 76,
+    "mode": "Bus urbain",
+    "public_id": "C02162",
+    "remplace": null,
+    "constate": "2026-09-10",
+    "raison": "Créneau vide dans la table livrée, où la 5436 figurait à tort sous la course 4.",
+    "fonde_sur": "référentiel exploitant"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 77,
+    "mode": "Bus urbain",
+    "public_id": "C02715",
+    "remplace": null,
+    "constate": "2026-09-10",
+    "raison": "Créneau vide dans la table livrée, où la 5477 figurait à tort sous les courses 1 et 75.",
+    "fonde_sur": "référentiel exploitant"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 81,
+    "mode": "Bus urbain",
+    "public_id": "C00748",
+    "remplace": null,
+    "constate": "2026-09-10",
+    "raison": "Le référentiel donne le même privatecode 000535008 à 5451 et 5452, et la table livrée les range toutes deux sous les courses 81 et 82. Le référentiel de l'exploitant donne la course 81 à la 5451.",
+    "fonde_sur": "référentiel exploitant"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 82,
+    "mode": "Bus urbain",
+    "public_id": "C00749",
+    "remplace": null,
+    "constate": "2026-09-10",
+    "raison": "Même code partagé 000535008 que la course 81. Le référentiel de l'exploitant donne la course 82 à la 5452.",
+    "fonde_sur": "référentiel exploitant"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 119,
+    "mode": "Bus urbain",
+    "public_id": "C02716",
+    "remplace": null,
+    "constate": "2026-09-10",
+    "raison": "Créneau vide dans la table livrée, où la 7825 figurait à tort sous la course 124.",
+    "fonde_sur": "relevé"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 121,
+    "mode": "Bus urbain",
+    "public_id": "C01797",
+    "remplace": null,
+    "constate": "2026-09-10",
+    "raison": "Le référentiel donne le même privatecode 000535002 à 5412 et 5413, et la table livrée range 5412, 5413 et 5462 sous les courses 121, 122 et 123 à la fois. Le référentiel de l'exploitant donne la course 121 à la 5412 — ce que confirme la validation du 9 juin 2026.",
+    "fonde_sur": "référentiel exploitant"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 122,
+    "mode": "Bus urbain",
+    "public_id": "C01796",
+    "remplace": null,
+    "constate": "2026-09-10",
+    "raison": "Même ambiguïté que la course 121. Le référentiel de l'exploitant donne la course 122 à la 5413.",
+    "fonde_sur": "référentiel exploitant"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 123,
+    "mode": "Bus urbain",
+    "public_id": "C01798",
+    "remplace": null,
+    "constate": "2026-09-10",
+    "raison": "Même ambiguïté que la course 121. Le référentiel de l'exploitant donne la course 123 à la 5462.",
+    "fonde_sur": "référentiel exploitant"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 124,
+    "mode": "Bus urbain",
+    "public_id": "C02248",
+    "remplace": "C02716",
+    "constate": "2026-09-10",
+    "raison": "La table livrée donnait la course 124 à la 7825, qui appartient au créneau 119.",
+    "fonde_sur": "relevé"
+  },
+  {
+    "provider_id": 235,
+    "line_id": 125,
+    "mode": "Bus urbain",
+    "public_id": "C02249",
+    "remplace": "C02248",
+    "constate": "2026-06-08",
+    "raison": "Le référentiel donne le privatecode 000535201 à 7820, 7823 et 7825 : rien n'y distingue la course. La table livrée l'attribuait à 7823, qui part de Bonnières-sur-Seine. IDFM décrit 7820 comme « Mantes-la-Jolie Hôpital → La Défense Terminal Jules Verne », et la validation du 8 juin 2026 à 08:46 suit d'une minute l'arrivée du train à Mantes-la-Jolie.",
+    "fonde_sur": "validation observée"
+  },
+  {
+    "provider_id": 120,
+    "line_id": 114,
+    "mode": "Bus urbain",
+    "public_id": "C01336",
+    "remplace": null,
+    "constate": "2026-11-01",
+    "raison": "Prouvé : Montbus appartient au réseau Vallée Sud Bus, comme la ligne 14, exploité par Transdev Vallée Sud ; le référentiel la laisse pourtant sous la RATP, course 526. Déduit : la course 114. Les trois autres navettes reprises par Vallée Sud, ClamiBus, Le Petit Fontenaisien et L'Hirondelle (RATP 579, 594, 597), y portent 111, 112 et 113, dans l'ordre alphabétique, et Montbus vient après. À trancher par une validation à bord : si la carte écrit une autre course, déplacer cette entrée.",
+    "fonde_sur": "déduit"
+  },
+  {
+    "provider_id": 103,
+    "line_id": 65534,
+    "mode": "Bus urbain",
+    "public_id": "GRISEL-TRAVERSE",
+    "remplace": null,
+    "constate": "2026-11-04",
+    "raison": "Prouvé : deux Traverses validées le 4 novembre 2026 (Bièvre Montsouris et une autre, véhicules 63886 et 63885) écrivent toutes deux l'exploitant 103, la course 65534 et le lieu 65534, avec le Device 1 et la course de service 0. Depuis la reprise par Grisel en octobre 2026, les valideurs ne portent ni ligne ni arrêt : la carte ne distingue pas une Traverse d'une autre. Le référentiel range encore les Traverses sous la RATP (100100501 à 519) et aucune de ses lignes ne porte 403 ou 103. L'identifiant GRISEL-TRAVERSE ne désigne donc aucune ligne IDFM : il regroupe toutes les Traverses. À séparer si un valideur se met un jour à écrire sa ligne.",
+    "fonde_sur": "validation observée",
+    "name": "La Traverse"
+  },
+  {
+    "provider_id": 244,
+    "line_id": 52,
+    "mode": "Bus urbain",
+    "public_id": "C01176",
+    "remplace": null,
+    "constate": "2026-11-13",
+    "raison": "Prouvé : une carte lue le 13/11/2026 écrit la course 13313 (octet haut 52) chez l'exploitant 244 pour la ligne 152 (Transdev Ourcq). Le référentiel la numérote 152 (privatecode 100100152, numérotation RATP) et la range sous la délégation avec ce même numéro : la course 52 n'y existe pas. Les deux numéros diffèrent des centaines près ; la règle ne se généralise pas, 125 cas du référentiel se télescoperaient à modulo 100.",
+    "fonde_sur": "validation observée"
+  },
+  {
+    "provider_id": 239,
+    "line_id": 50,
+    "mode": "Bus urbain",
+    "public_id": "C01298",
+    "remplace": null,
+    "constate": "2026-11-13",
+    "raison": "Prouvé : une carte lue le 13/11/2026 écrit la course 12860 (octet haut 50) chez l'exploitant 239 pour la ligne 350 (Express Roissy). Le référentiel la numérote 350 (privatecode 100100350, numérotation RATP) et la range sous la délégation avec ce même numéro : la course 50 n'y existe pas. Les deux numéros diffèrent des centaines près ; la règle ne se généralise pas, 125 cas du référentiel se télescoperaient à modulo 100.",
+    "fonde_sur": "validation observée"
+  },
+  {
+    "provider_id": 6,
+    "line_id": 18,
+    "mode": "Tramway",
+    "public_id": "C02317",
+    "remplace": null,
+    "constate": "2026-11-13",
+    "raison": "Prouvé : une validation de tram à l'arrêt 62949 (Rouget de Lisle, T9) écrit l'exploitant 6 et la course 18, et le voyageur confirme un trajet T9 dans le sens retour. Déduit : la course 18 serait le double de la 9, comme le RER B (18 pour 9 × 2) ; aucune autre validation ne l'a encore montré. Le référentiel ne publie aucune course 18 pour le T9.",
+    "fonde_sur": "validation observée"
+  }
+]

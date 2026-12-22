@@ -1,0 +1,21 @@
+{
+  "annee": 2026,
+  "libertePlusRail": 2.04,
+  "libertePlusSurface": 1.64,
+  "forfaits": [
+    { "code": "0x0000", "periode": "mois", "prix": 90.80 },
+    { "code": "0x0001", "periode": "semaine", "prix": 32.40 },
+    { "code": "0x0002", "periode": "annee", "prix": 998.80 },
+    { "code": "0x0003", "periode": "jour" },
+    { "code": "0x0004", "periode": "annee", "prix": 401.30 },
+    { "code": "0x0005", "periode": "annee", "prix": 401.30 },
+    { "code": "0x000D", "periode": "jour" },
+    { "code": "0x000F", "periode": "jour" },
+    { "code": "0x0015", "periode": "jour" },
+    { "code": "0x4015", "periode": "jour" },
+    { "code": "0x4000", "periode": "mois", "prix": 22.70 },
+    { "code": "0x4001", "periode": "semaine", "prix": 8.10 },
+    { "code": "0x8003", "periode": "mois", "prix": 0 },
+    { "code": "0x8010", "periode": "mois" }
+  ]
+}

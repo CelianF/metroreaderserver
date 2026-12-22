@@ -1,0 +1,416 @@
+{
+  "serviceProviders": [
+    {
+      "id": 2,
+      "name": "SNCF"
+    },
+    {
+      "id": 3,
+      "name": "RATP"
+    },
+    {
+      "id": 4,
+      "name": "Optile"
+    },
+    {
+      "id": 6,
+      "dsp": 47,
+      "network": "Seine Orly",
+      "operator": "Keolis Grand Paris Seine Orly"
+    },
+    {
+      "id": 7,
+      "name": "RATP Cap Bièvre"
+    },
+    {
+      "id": 8,
+      "network": "Ligne 15",
+      "operator": "ORA"
+    },
+    {
+      "id": 9,
+      "name": "Keolis"
+    },
+    {
+      "id": 10,
+      "name": "IDF Mobilites"
+    },
+    {
+      "id": 11,
+      "network": "Ligne 18",
+      "operator": "Keolis Compagnie du Métro du Grand Paris - Ligne 18"
+    },
+    {
+      "id": 12,
+      "name": "RATP Dev"
+    },
+    {
+      "id": 14,
+      "name": "OrlyVal Service"
+    },
+    {
+      "id": 17,
+      "name": "Stretto"
+    },
+    {
+      "id": 19,
+      "name": "SNCF Voyageurs Cœur Ouest IDF"
+    },
+    {
+      "id": 103,
+      "network": "Les Traverses de Paris",
+      "operator": "Grisel"
+    },
+    {
+      "id": 109,
+      "name": "Keolis Ouest Val-de-Marne T9"
+    },
+    {
+      "id": 115,
+      "name": "CSO (VEOLIA)"
+    },
+    {
+      "id": 116,
+      "name": "R'Bus (VEOLIA)"
+    },
+    {
+      "id": 120,
+      "network": "Vallée Sud Bus",
+      "operator": "Transdev Vallée Sud"
+    },
+    {
+      "id": 156,
+      "name": "Phebus"
+    },
+    {
+      "id": 175,
+      "name": "RATP (Veolia Transport Nanterre)"
+    },
+    {
+      "id": 201,
+      "dsp": 1,
+      "network": "Vexin",
+      "operator": "Transdev Vexin"
+    },
+    {
+      "id": 202,
+      "dsp": 2,
+      "network": "Cergy-Pontoise Confluence",
+      "operator": "Francilité Seine et Oise"
+    },
+    {
+      "id": 203,
+      "dsp": 3,
+      "network": "Haut Val d’Oise",
+      "operator": "Keolis Nord Val d’Oise"
+    },
+    {
+      "id": 204,
+      "dsp": 4,
+      "network": "Val Parisis",
+      "operator": "Francilité Val Parisis"
+    },
+    {
+      "id": 205,
+      "dsp": 5,
+      "network": "Vallée de Montmorency",
+      "operator": "Transdev Valmy"
+    },
+    {
+      "id": 206,
+      "dsp": 6,
+      "network": "Roissy Ouest",
+      "operator": "Keolis Roissy Pays de France Ouest"
+    },
+    {
+      "id": 207,
+      "dsp": 7,
+      "network": "Terres d'Envol",
+      "operator": "Transdev Nord Seine-Saint-Denis"
+    },
+    {
+      "id": 208,
+      "dsp": 8,
+      "network": "Roissy Est",
+      "operator": "Keolis Roissy Pays de France Est"
+    },
+    {
+      "id": 209,
+      "dsp": 9,
+      "network": "Marne et Brie",
+      "operator": "Keolis Grand Paris Vallée de la Marne"
+    },
+    {
+      "id": 210,
+      "dsp": 10,
+      "network": "Transdev Marne la Vallée",
+      "operator": "Transdev Marne-la-Vallée"
+    },
+    {
+      "id": 211,
+      "dsp": 11,
+      "network": "Meaux et Ourcq",
+      "operator": "Transdev Marne-et-Ourcq"
+    },
+    {
+      "id": 212,
+      "dsp": 12,
+      "network": "Brie et 2 Morin",
+      "operator": "Transdev Brie et 2 Morin"
+    },
+    {
+      "id": 213,
+      "dsp": 13,
+      "network": "Pays Briard",
+      "operator": "Keolis Portes et Val de Brie"
+    },
+    {
+      "id": 214,
+      "dsp": 14,
+      "network": "Provinois – Brie et Seine",
+      "operator": "Francilité Grand Provinois"
+    },
+    {
+      "id": 215,
+      "dsp": 15,
+      "network": "Pays de Montereau",
+      "operator": "Francilité Pays de Montereau"
+    },
+    {
+      "id": 216,
+      "dsp": 16,
+      "network": "Fontainebleau - Moret",
+      "operator": "Transdev Pays de Fontainebleau"
+    },
+    {
+      "id": 217,
+      "dsp": 17,
+      "network": "Vallée du Loing - Nemours",
+      "operator": "Transdev Vallée du Loing"
+    },
+    {
+      "id": 218,
+      "dsp": 18,
+      "network": "Grand Melun",
+      "operator": "Transdev Melun"
+    },
+    {
+      "id": 219,
+      "dsp": 19,
+      "network": "Transdev Sénart",
+      "operator": "Transdev Senart"
+    },
+    {
+      "id": 220,
+      "dsp": 20,
+      "network": "Val d’Yerres Val de Seine",
+      "operator": "Keolis Val d'Yerres Val de Seine"
+    },
+    {
+      "id": 221,
+      "dsp": 21,
+      "network": "Marne et Seine",
+      "operator": "Transdev Côteaux de la Marne"
+    },
+    {
+      "id": 222,
+      "dsp": 22,
+      "network": "Seine Grand Orly",
+      "operator": "Keolis Ouest Val-de-Marne"
+    },
+    {
+      "id": 223,
+      "dsp": 23,
+      "network": "Évry Centre Essonne",
+      "operator": "TISSE"
+    },
+    {
+      "id": 224,
+      "dsp": 24,
+      "network": "Essonne Sud Ouest",
+      "operator": "Transdev Sud-Ouest Essonne"
+    },
+    {
+      "id": 225,
+      "dsp": 25,
+      "network": "Cœur d’Essonne",
+      "operator": "Transdev Cœur Essonne"
+    },
+    {
+      "id": 226,
+      "dsp": 26,
+      "network": "Paris Saclay",
+      "operator": "RD Saclay"
+    },
+    {
+      "id": 227,
+      "dsp": 27,
+      "network": "Vélizy Vallées",
+      "operator": "Keolis Vélizy Vallée de la Bièvre"
+    },
+    {
+      "id": 228,
+      "dsp": 28,
+      "network": "Grand Versailles",
+      "operator": "Transdev Versailles"
+    },
+    {
+      "id": 229,
+      "dsp": 29,
+      "network": "Saint-Quentin-en-Yvelines",
+      "operator": "Francilité Saint-Quentin-en-Yvelines"
+    },
+    {
+      "id": 230,
+      "dsp": 30,
+      "network": "Centre et Sud Yvelines",
+      "operator": "Transdev Sud Yvelines"
+    },
+    {
+      "id": 231,
+      "dsp": 31,
+      "network": "Essonne Sud Est",
+      "operator": "Keolis Val d'Essonne Deux Vallées"
+    },
+    {
+      "id": 232,
+      "dsp": 32,
+      "network": "Saint Germain Boucles de Seine",
+      "operator": "Transdev Boucle des Lys"
+    },
+    {
+      "id": 233,
+      "dsp": 33,
+      "network": "Argenteuil - Boucles de Seine",
+      "operator": "Keolis Argenteuil Boucles de Seine"
+    },
+    {
+      "id": 234,
+      "dsp": 34,
+      "network": "Poissy - les Mureaux",
+      "operator": "Keolis Seine et Oise Est"
+    },
+    {
+      "id": 235,
+      "dsp": 35,
+      "network": "Mantois",
+      "operator": "RD Mantois"
+    },
+    {
+      "id": 236,
+      "dsp": 36,
+      "network": "Massy – Juvisy",
+      "operator": "RATP Cap Massy-Juvisy"
+    },
+    {
+      "id": 237,
+      "dsp": 37,
+      "network": "Bièvre",
+      "operator": "RD Bièvre"
+    },
+    {
+      "id": 238,
+      "dsp": 38,
+      "network": "Lignes Île-de-France Ouest",
+      "operator": "Francilité Express Ouest"
+    },
+    {
+      "id": 239,
+      "dsp": 39,
+      "network": "Express Roissy",
+      "operator": "Transdev Express Roissy"
+    },
+    {
+      "id": 240,
+      "dsp": 40,
+      "network": "Croix du Sud",
+      "operator": "ATM Croix du Sud"
+    },
+    {
+      "id": 241,
+      "dsp": 41,
+      "network": "Defense Seine Ouest",
+      "operator": "RATP Cap Défense Seine Ouest"
+    },
+    {
+      "id": 242,
+      "dsp": 42,
+      "network": "Boucle Nord de Seine",
+      "operator": "RATP Cap Boucle Nord de Seine"
+    },
+    {
+      "id": 243,
+      "dsp": 43,
+      "network": "Plaine Saint-Denis",
+      "operator": "RATP Cap Plaine Saint-Denis"
+    },
+    {
+      "id": 244,
+      "dsp": 44,
+      "network": "Transdev Ourcq",
+      "operator": "Transdev Ourcq"
+    },
+    {
+      "id": 245,
+      "dsp": 45,
+      "network": "RATP Cap Boucles de Marne",
+      "operator": "RATP Cap Boucles de Marne"
+    },
+    {
+      "id": 246,
+      "dsp": 46,
+      "network": "Pompadour",
+      "operator": "RATP Cap Pompadour"
+    },
+    {
+      "id": 247,
+      "dsp": 47,
+      "network": "Seine Orly",
+      "operator": "Keolis Grand Paris Seine Orly"
+    },
+    {
+      "id": 248,
+      "dsp": 48,
+      "network": "Rive Gauche",
+      "operator": "RATP Cap Rive Gauche"
+    },
+    {
+      "id": 249,
+      "dsp": 49,
+      "network": "Rive Droite",
+      "operator": "RATP Cap Rive Droite"
+    },
+    {
+      "id": 291,
+      "network": "Paris-Saclay Mobilités",
+      "operator": "Autocars Dominique"
+    },
+    {
+      "id": 292,
+      "network": "Grand Paris Seine Ouest",
+      "operator": "Origami / Mobicité"
+    },
+    {
+      "id": 293,
+      "network": "Titus",
+      "operator": "Origami / Mobicité"
+    },
+    {
+      "id": 299,
+      "network": "GC Marne et Brie",
+      "operator": "Keolis Grand Paris Vallée de la Marne"
+    }
+  ],
+  "networks": [
+    {
+      "name": "Montréal",
+      "countryId": "124",
+      "networkId": "001"
+    },
+    {
+      "name": "Île-de-France",
+      "countryId": "250",
+      "networkId": "901"
+    }
+  ]
+}
