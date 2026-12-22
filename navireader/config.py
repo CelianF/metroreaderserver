@@ -1,0 +1,65 @@
+"""Les réglages, tous lus dans l'environnement. Aucun secret n'a de valeur par défaut."""
+
+import os
+import re
+from dataclasses import dataclass, field
+
+
+class ConfigInvalide(SystemExit):
+    pass
+
+
+def _hexa(nom: str, env, octets: int = 32) -> bytes:
+    brut = env.get(nom, "")
+    if not re.fullmatch(rf"[0-9a-fA-F]{{{octets * 2}}}", brut):
+        # Jamais la valeur dans le message : il finit dans les journaux.
+        raise ConfigInvalide(f"{nom} doit faire {octets * 2} caractères hexadécimaux")
+    return bytes.fromhex(brut)
+
+
+@dataclass(frozen=True)
+class Config:
+    cle_base: bytes = field(repr=False)
+    cle_defis: bytes = field(repr=False)
+    cle_moderation: bytes            # publique : la privée n'est jamais sur le serveur
+    webhook: str = field(default="", repr=False)
+    dossier: str = "/data"
+    app_id: str = "3H92LK9UXU.com.celianf.metroreaderapp"
+    attest_dev: bool = False
+    port: int = 8080
+    base_max_mo: int = 500
+    digest_minutes: int = 60
+    # Quotas
+    arrets_par_jour: int = 100
+    requetes_appareil_minute: int = 10
+    requetes_ip_minute: int = 60
+    inscriptions_ip_heure: int = 30   # les opérateurs mobiles partagent une IP entre abonnés
+    ecritures_par_jour: int = 5000
+    # DeviceCheck, facultatif : un bannissement survit alors à la réinstallation
+    dc_equipe: str = ""
+    dc_cle_id: str = ""
+    dc_cle_fichier: str = ""
+
+    @staticmethod
+    def lire(env=os.environ) -> "Config":
+        entier = lambda nom, defaut: int(env.get(nom) or defaut)
+        webhook = env.get("DISCORD_WEBHOOK", "")
+        if webhook and not webhook.startswith("https://discord.com/api/webhooks/"):
+            raise ConfigInvalide("DISCORD_WEBHOOK n'est pas un webhook Discord")
+        return Config(
+            cle_base=_hexa("CLE_BASE", env),
+            cle_defis=_hexa("CLE_DEFIS", env),
+            cle_moderation=_hexa("CLE_MODERATION_PUBLIQUE", env),
+            webhook=webhook,
+            dossier=env.get("DOSSIER", "/data"),
+            app_id=env.get("APP_ID") or Config.app_id,
+            attest_dev=env.get("ATTEST_DEV") == "1",
+            port=entier("PORT", 8080),
+            base_max_mo=entier("BASE_MAX_MO", 500),
+            digest_minutes=entier("DIGEST_MINUTES", 60),
+            arrets_par_jour=entier("ARRETS_PAR_JOUR", 100),
+            ecritures_par_jour=entier("ECRITURES_PAR_JOUR", 5000),
+            dc_equipe=env.get("DC_EQUIPE", ""),
+            dc_cle_id=env.get("DC_CLE_ID", ""),
+            dc_cle_fichier=env.get("DC_CLE_FICHIER", ""),
+        )

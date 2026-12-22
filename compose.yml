@@ -1,0 +1,37 @@
+# /opt/navireader sur le VPS. Le service n'ouvre aucun port : seul Caddy le joint.
+services:
+  navireader:
+    build: .
+    image: navireader:courant
+    container_name: navireader
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - donnees:/data
+    networks:
+      - teabot_default
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Machine partagée, sans swap : un débordement tue ce conteneur-ci, pas les voisins.
+    mem_limit: 160m
+    memswap_limit: 160m
+    cpus: 0.5
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/v1/sante', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: {max-size: 5m, max-file: "3"}
+
+volumes:
+  donnees:
+
+networks:
+  teabot_default:
+    external: true
