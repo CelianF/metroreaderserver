@@ -31,11 +31,9 @@ journal = logging.getLogger("navireader")
 CORPS_MAX = 64 * 1024
 LOT_MAX = 100
 FICHIER_MAX = 4 * 1024 * 1024
-# Le fichier d'un problème signalé, en base64, et de quoi le décrire.
+# Les pièces jointes d'un problème signalé, en base64, et de quoi le décrire.
 CORPS_PROBLEME_MAX = 6 * 1024 * 1024
-# Ce qu'on accepte de joindre, et ce que son contenu doit être.
-FICHIERS = {"metropass": "json", "json": "json", "txt": "texte", "jpg": b"\xff\xd8\xff",
-            "png": b"\x89PNG", "pdf": b"%PDF-"}
+PIECES_MAX = 10         # ce qu'un message Discord accepte
 SORTES = {
     "arret": "🚏 Mauvais arrêt", "ligne": "🚌 Mauvaise ligne", "correspondance": "🔀 Correspondance ou trajet",
     "titre": "🎫 Forfait ou prix", "validite": "⏱️ Validité ou timer", "lecture": "📡 Lecture de la carte",
@@ -81,23 +79,28 @@ def _texte(v, maxi: int, mini: int = 0) -> str:
     return v.strip()
 
 
-def _fichier(x) -> tuple[str, bytes] | None:
-    """Le fichier joint à un problème. Le nom que lui donnait l'utilisateur n'est pas transmis."""
-    if x is None:
-        return None
-    if not isinstance(x, dict) or not isinstance(x.get("type"), str) or x["type"] not in FICHIERS:
+def _fichiers(liste) -> list[tuple[str, bytes]]:
+    """Les pièces jointes d'un problème : des pass de l'app et une capture, 4 Mo en tout."""
+    if not isinstance(liste, list) or len(liste) > PIECES_MAX:
         raise Refus(400, "fichier")
-    contenu, attendu = _b64(x.get("contenu"), CORPS_PROBLEME_MAX), FICHIERS[x["type"]]
-    if not 0 < len(contenu) <= FICHIER_MAX:
+    pieces = []
+    for i, x in enumerate(liste, 1):
+        if not isinstance(x, dict):
+            raise Refus(400, "fichier")
+        contenu = _b64(x.get("contenu"), CORPS_PROBLEME_MAX)
+        if x.get("type") == "jpg" and contenu.startswith(b"\xff\xd8\xff"):
+            pieces.append((f"capture-{i}.jpg", contenu))
+            continue
+        try:
+            bon = x.get("type") == "metropass" and isinstance(json.loads(contenu), dict)
+        except (ValueError, RecursionError):
+            bon = False
+        if not bon:
+            raise Refus(400, "fichier")
+        pieces.append((f"pass-{i}.metropass", contenu))
+    if sum(len(c) for _, c in pieces) > FICHIER_MAX:
         raise Refus(400, "fichier")
-    try:
-        bon = contenu.startswith(attendu) if isinstance(attendu, bytes) else \
-            bool(contenu.decode()) if attendu == "texte" else isinstance(json.loads(contenu), (dict, list))
-    except (ValueError, RecursionError):
-        bon = False
-    if not bon:
-        raise Refus(400, "fichier")
-    return f"fichier.{x['type']}", contenu
+    return pieces
 
 
 def charger_tables(dossier: Path) -> dict[str, tuple[str, str]]:
@@ -125,7 +128,7 @@ class Service:
         self.q_global = Quota(config.ecritures_par_jour, 86400)
         self.q_problemes = Quota(config.problemes_par_jour, 86400)
         self.q_problemes_global = Quota(config.problemes_total_jour, 86400)
-        # Deux à la fois : un fichier tient en mémoire le temps de partir, et elle est comptée.
+        # Deux à la fois : les fichiers tiennent en mémoire le temps de partir, et elle est comptée.
         self.problemes = asyncio.Semaphore(2)
         self.a_publier = asyncio.Event()
         self.publie = self.publie_gz = self.etag = None
@@ -365,12 +368,12 @@ class Service:
                 if not isinstance(environnement, dict) or len(environnement) > 20:
                     raise Refus(400, "champ")
                 environnement = {_texte(n, 30, 1): _texte(v, 60, 1) for n, v in environnement.items()}
-                fichier = _fichier(d.get("fichier"))
+                fichiers = _fichiers(d.get("fichiers", []))
                 if not self.q_problemes.prendre(appareil["id"]):
                     raise Refus(429, "quota")
                 if not self.q_problemes_global.prendre(""):
                     raise Refus(503, "pause")
-                if not await self.discord.probleme(SORTES[d["sorte"]], texte, contact, environnement, fichier):
+                if not await self.discord.probleme(SORTES[d["sorte"]], texte, contact, environnement, fichiers):
                     raise Refus(502, "discord")
         except TimeoutError:
             raise Refus(503, "lent")

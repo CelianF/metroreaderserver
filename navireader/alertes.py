@@ -66,17 +66,18 @@ class Discord:
         return await self._poster("🚏 NaviReader est en ligne : les nouveaux arrêts arriveront ici.")
 
     async def probleme(self, sorte: str, texte: str, contact: str, environnement: dict[str, str],
-                       fichier: tuple[str, bytes] | None) -> bool:
+                       fichiers: list[tuple[str, bytes]]) -> bool:
         """Un problème signalé, envoyé seul et tout de suite. Rien n'y désigne l'appareil."""
         champs = [{"name": echapper(n), "value": echapper(v), "inline": True}
                   for n, v in ({"Contact": contact} | environnement).items() if v]
         corps = {"embeds": [{"title": sorte, "description": echapper(texte), "fields": champs, "color": 0xE67E22}],
                  "allowed_mentions": {"parse": []}}
-        if fichier is None:
+        if not fichiers:
             return await self._envoyer(self._url_problemes, json=corps)
         envoi = aiohttp.FormData()
         envoi.add_field("payload_json", json.dumps(corps), content_type="application/json")
-        envoi.add_field("files[0]", fichier[1], filename=fichier[0], content_type="application/octet-stream")
+        for i, (nom, contenu) in enumerate(fichiers):
+            envoi.add_field(f"files[{i}]", contenu, filename=nom, content_type="application/octet-stream")
         return await self._envoyer(self._url_problemes, data=envoi)
 
     async def _poster(self, contenu: str) -> bool:

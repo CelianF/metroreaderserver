@@ -383,7 +383,7 @@ async def test_probleme_signale_part_sur_discord(tmp_path):
     async def discord(r):
         d = await r.post() if r.content_type.startswith("multipart") else None
         recus.append((json.loads(d["payload_json"]) if d else await r.json(),
-                      (d["files[0]"].filename, d["files[0]"].file.read()) if d else None))
+                      [(v.filename, v.file.read()) for k, v in d.items() if k != "payload_json"] if d else []))
         return web.Response(status=panne or 204)
 
     panne = 0
@@ -394,24 +394,26 @@ async def test_probleme_signale_part_sur_discord(tmp_path):
         tel, _ = await b.inscrire()
         base = dict(sorte="arret", texte="@everyone **Mauvais** arrêt", contact="", environnement={"App": "1.0 (100)", "Système": "iOS 27"})
         carte = b'{"cardID": 1}'
+        passe, image = {"type": "metropass", "contenu": b64(carte)}, {"type": "jpg", "contenu": b64(b"\xff\xd8\xff1")}
         assert (await b.poster(tel, "/v1/problemes", **base)).status == 204
         [(m, f)] = recus
-        assert m["allowed_mentions"] == {"parse": []} and f is None and "Mauvais arrêt" in m["embeds"][0]["title"]
+        assert m["allowed_mentions"] == {"parse": []} and f == [] and "Mauvais arrêt" in m["embeds"][0]["title"]
         assert m["embeds"][0]["description"] == r"\@everyone \*\*Mauvais\*\* arrêt" and len(m["embeds"][0]["fields"]) == 2
-        r = await b.poster(tel, "/v1/problemes", **base, fichier={"type": "metropass", "contenu": b64(carte)})
-        assert r.status == 204 and recus[1][1] == ("fichier.metropass", carte)
+        r = await b.poster(tel, "/v1/problemes", **base, fichiers=[passe, passe, image])
+        assert r.status == 204 and recus[1][1] == [("pass-1.metropass", carte), ("pass-2.metropass", carte), ("capture-3.jpg", b"\xff\xd8\xff1")]
         for faux_champ in ({"sorte": "x"}, {"sorte": []}, {"texte": " "}, {"texte": "a" * 1501}, {"environnement": 3}, {"environnement": {"App": 3}},
-                           {"fichier": {"type": "exe", "contenu": b64(b"MZ")}}, {"fichier": {"type": "png", "contenu": b64(b"MZ")}},
-                           {"fichier": {"type": "json", "contenu": b64(b"{")}}, {"fichier": {"type": [], "contenu": ""}}):
+                           {"fichiers": [{"type": "exe", "contenu": b64(b"MZ")}]}, {"fichiers": [{"type": "jpg", "contenu": b64(b"MZ")}]},
+                           {"fichiers": [passe | {"contenu": b64(b"{")}]}, {"fichiers": [{"type": [], "contenu": ""}]},
+                           {"fichiers": [passe] * 11}, {"fichiers": passe}):
             assert (await b.poster(tel, "/v1/problemes", **base | faux_champ)).status == 400, faux_champ
             tel, _ = await b.inscrire()         # le quota de requêtes par minute
         # Un inconnu n'obtient même pas qu'on lise son fichier ; les autres routes restent à 64 ko.
         assert (await b.c.post("/v1/problemes", data=b"x" * 10 ** 6, headers={"X-Cle": b64(b"0" * 32)})).status == 401
         assert (await b.poster(tel, "/v1/contributions", arrets=["x" * 100_000])).status == 413
         gros = b"\xff\xd8\xff" + bytes(4 * 1024 * 1024 - 3)
-        assert (await b.poster(tel, "/v1/problemes", **base, fichier={"type": "jpg", "contenu": b64(gros)})).status == 204
-        assert recus[-1][1] == ("fichier.jpg", gros)
-        assert (await b.poster(tel, "/v1/problemes", **base, fichier={"type": "jpg", "contenu": b64(gros + b"0")})).status == 400
+        assert (await b.poster(tel, "/v1/problemes", **base, fichiers=[{"type": "jpg", "contenu": b64(gros)}])).status == 204
+        assert recus[-1][1] == [("capture-1.jpg", gros)]
+        assert (await b.poster(tel, "/v1/problemes", **base, fichiers=[{"type": "jpg", "contenu": b64(gros)}, passe])).status == 400
         panne = 500
         assert (await b.poster(tel, "/v1/problemes", **base)).status == 502
         panne = 0
