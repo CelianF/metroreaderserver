@@ -19,7 +19,11 @@ docker run -d --name teabot-caddy --network teabot_default -p 127.0.0.1:8443:443
   -v /opt/sites/caddy:/etc/caddy/sites:ro caddy:2-alpine
 export NAVIREADER_CLE="$B/moderation.key" VPS=test@ici
 
-PATH="$B:$PATH" WEBHOOK="" deploiement/deployer.sh
+# Un webhook refusé par le serveur ne doit pas être enregistré.
+if PATH="$B:$PATH" WEBHOOK="https://exemple.fr/api/webhooks/1/faux" deploiement/deployer.sh; then echo "aurait dû refuser le webhook"; exit 1; fi
+sudo test ! -e /opt/navireader/.env
+# Celui de Discord Canary doit laisser démarrer (faux jeton : le message d'essai échoue, sans gravité).
+PATH="$B:$PATH" WEBHOOK="https://canary.discord.com/api/webhooks/1/faux" deploiement/deployer.sh
 [[ "$(sudo stat -c %a /opt/navireader/.env)" == 600 ]]
 par_caddy() {
   curl -fsSk --retry 6 --retry-delay 2 --retry-all-errors --max-time 10 \
@@ -37,6 +41,18 @@ done
 SSH_ORIGINAL_COMMAND="deploy $GITHUB_SHA" deploiement/mise-a-jour.sh
 SSH_ORIGINAL_COMMAND=rollback deploiement/mise-a-jour.sh
 par_caddy /v1/sante | grep '"ok": *true'
+
+# Un démarrage qui échoue dit pourquoi, sans montrer la valeur fautive.
+sudo cp -p /opt/navireader/.env "$B/env"
+sudo sed -i 's#^DISCORD_WEBHOOK=.*#DISCORD_WEBHOOK=https://exemple.fr/valeur-secrete#' /opt/navireader/.env
+if SSH_ORIGINAL_COMMAND="deploy $GITHUB_SHA" deploiement/mise-a-jour.sh > "$B/sortie" 2>&1; then echo "aurait dû échouer"; exit 1; fi
+if PATH="$B:$PATH" deploiement/deployer.sh > "$B/sortie2" 2>&1; then echo "aurait dû échouer"; exit 1; fi
+for s in "$B/sortie" "$B/sortie2"; do
+  grep "DISCORD_WEBHOOK n'est pas un webhook Discord" "$s"
+  if grep valeur-secrete "$s"; then exit 1; fi
+done
+sudo cp -p "$B/env" /opt/navireader/.env
+PATH="$B:$PATH" deploiement/deployer.sh
 
 # Un extrait refusé par Caddy est retiré, et le précédent revient.
 sudo cp /opt/sites/caddy/navireader.caddy "$B/bon"

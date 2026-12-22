@@ -10,6 +10,8 @@ cd "$(dirname "$0")/.."
 D=/opt/navireader
 # -n : une commande distante ne doit pas avaler l'entrée du script.
 distant() { ssh -n "$VPS" "$1"; }
+# Même règle que navireader/config.py : sinon le serveur refuserait de démarrer.
+webhook_valable() { [[ -z "$1" || "$1" =~ ^https://((canary|ptb)\.)?discord\.com/api/webhooks/.+$ ]]; }
 
 echo "== Espace et mémoire"
 distant 'set -e; df -h / | tail -1; free -m | sed -n 2p
@@ -27,6 +29,7 @@ else
   if [[ -z "${WEBHOOK+x}" ]]; then
     read -rsp "Colle le webhook Discord puis Entrée (rien ne s'affiche, vide pour aucun) : " WEBHOOK; echo
   fi
+  webhook_valable "$WEBHOOK" || { echo "Ce n'est pas un webhook Discord : rien n'a été enregistré, relance le script." >&2; exit 1; }
   # Le 600 est posé avant d'écrire : umask ne vaut rien si /opt a une ACL par défaut.
   # Par l'entrée standard : rien dans la liste des processus ni dans l'historique du shell.
   printf 'CLE_MODERATION_PUBLIQUE=%s\nDISCORD_WEBHOOK=%s\nDIGEST_MINUTES=60\n' "$PUBLIQUE" "$WEBHOOK" |
@@ -38,7 +41,11 @@ git archive HEAD | ssh "$VPS" "set -e; sudo -n rm -rf $D/source.neuf; sudo -n mk
   sudo -n ln -sf $D/.env $D/source.neuf/.env; sudo -n rm -rf $D/source; sudo -n mv $D/source.neuf $D/source"
 distant "set -e; if sudo -n docker image inspect navireader:courant >/dev/null 2>&1; then sudo -n docker tag navireader:courant navireader:precedent; fi
   sudo -n docker build -q -t navireader:courant $D/source
-  sudo -n docker compose -p navireader --project-directory $D/source up -d --no-build --wait"
+  sudo -n docker compose -p navireader --project-directory $D/source up -d --no-build --wait" || {
+  echo "La construction ou le démarrage a échoué. Journaux du conteneur :" >&2
+  distant "sudo -n docker logs --tail 30 navireader 2>&1" | sed -E 's#https?://[^ ]+#[adresse]#g; s/[0-9a-fA-F]{32,}/[hexa]/g' >&2 || true
+  exit 1
+}
 
 echo "== Caddy"
 # Un extrait cassé couperait aussi teabot.fr au prochain redémarrage : on le retire s'il ne valide pas.

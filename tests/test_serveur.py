@@ -350,3 +350,16 @@ def test_secrets_exiges_et_jamais_affiches():
     c = Config.lire({k: "ab" * 32 for k in ("CLE_BASE", "CLE_DEFIS", "CLE_MODERATION_PUBLIQUE")}
                     | {"DISCORD_WEBHOOK": "https://discord.com/api/webhooks/1/jeton"})
     assert "jeton" not in repr(c) and "cle_base" not in repr(c)
+
+
+def test_webhook_des_trois_versions_de_discord():
+    """Un webhook copié depuis Discord Canary empêchait le serveur de démarrer."""
+    cles = {k: "ab" * 32 for k in ("CLE_BASE", "CLE_DEFIS", "CLE_MODERATION_PUBLIQUE")}
+    for hote in ("discord.com", "canary.discord.com", "ptb.discord.com"):
+        url = f"https://{hote}/api/webhooks/1/jeton"
+        assert Config.lire(cles | {"DISCORD_WEBHOOK": url}).webhook == url
+    for faux in ("http://discord.com/api/webhooks/1/jeton", "https://discord.com.pirate.fr/api/webhooks/1/jeton",
+                 "https://pirate-discord.com/api/webhooks/1/jeton", "https://discord.com/channels/1/jeton"):
+        with pytest.raises(ConfigInvalide) as e:
+            Config.lire(cles | {"DISCORD_WEBHOOK": faux})
+        assert "jeton" not in str(e.value)

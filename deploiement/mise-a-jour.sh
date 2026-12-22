@@ -9,7 +9,15 @@ set -euo pipefail
 D=/opt/navireader
 read -r ordre sha reste <<<"${SSH_ORIGINAL_COMMAND:-}"
 
-lancer() { sudo -n docker compose -p navireader --project-directory $D/source up -d --no-build --wait </dev/null; }
+# Ces lignes finissent dans le journal d'Actions, qui est public : ni adresse, ni clé.
+journaux() {
+  echo "== Journaux du conteneur" >&2
+  sudo -n docker logs --tail 30 navireader 2>&1 </dev/null | sed -E 's#https?://[^ ]+#[adresse]#g; s/[0-9a-fA-F]{32,}/[hexa]/g' >&2 || true
+}
+lancer() {
+  sudo -n docker compose -p navireader --project-directory $D/source up -d --no-build --wait </dev/null ||
+    { journaux; return 1; }
+}
 revenir() {
   sudo -n docker image inspect navireader:precedent >/dev/null
   sudo -n docker tag navireader:precedent navireader:courant

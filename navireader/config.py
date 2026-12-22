@@ -5,6 +5,10 @@ import re
 from dataclasses import dataclass, field
 
 
+# L'adresse copiée depuis Discord Canary ou PTB garde leur sous-domaine. Même règle dans deployer.sh.
+WEBHOOK = re.compile(r"https://((canary|ptb)\.)?discord\.com/api/webhooks/.+")
+
+
 class ConfigInvalide(SystemExit):
     pass
 
@@ -44,7 +48,7 @@ class Config:
     def lire(env=os.environ) -> "Config":
         entier = lambda nom, defaut: int(env.get(nom) or defaut)
         webhook = env.get("DISCORD_WEBHOOK", "")
-        if webhook and not webhook.startswith("https://discord.com/api/webhooks/"):
+        if webhook and not WEBHOOK.fullmatch(webhook):
             raise ConfigInvalide("DISCORD_WEBHOOK n'est pas un webhook Discord")
         return Config(
             cle_base=_hexa("CLE_BASE", env),
