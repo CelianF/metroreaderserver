@@ -27,6 +27,7 @@ class Config:
     cle_defis: bytes = field(repr=False)
     cle_moderation: bytes            # publique : la privée n'est jamais sur le serveur
     webhook: str = field(default="", repr=False)
+    webhook_problemes: str = field(default="", repr=False)   # à défaut, le même salon
     dossier: str = "/data"
     app_id: str = "3H92LK9UXU.com.celianf.metroreaderapp"
     attest_dev: bool = False
@@ -39,6 +40,8 @@ class Config:
     requetes_ip_minute: int = 60
     inscriptions_ip_heure: int = 30   # les opérateurs mobiles partagent une IP entre abonnés
     ecritures_par_jour: int = 5000
+    problemes_par_jour: int = 5
+    problemes_total_jour: int = 100
     # DeviceCheck, facultatif : un bannissement survit alors à la réinstallation
     dc_equipe: str = ""
     dc_cle_id: str = ""
@@ -47,14 +50,17 @@ class Config:
     @staticmethod
     def lire(env=os.environ) -> "Config":
         entier = lambda nom, defaut: int(env.get(nom) or defaut)
-        webhook = env.get("DISCORD_WEBHOOK", "")
-        if webhook and not WEBHOOK.fullmatch(webhook):
-            raise ConfigInvalide("DISCORD_WEBHOOK n'est pas un webhook Discord")
+        webhooks = []
+        for nom in ("DISCORD_WEBHOOK", "DISCORD_WEBHOOK_PROBLEMES"):
+            webhooks.append(env.get(nom, ""))
+            if webhooks[-1] and not WEBHOOK.fullmatch(webhooks[-1]):
+                raise ConfigInvalide(f"{nom} n'est pas un webhook Discord")
         return Config(
             cle_base=_hexa("CLE_BASE", env),
             cle_defis=_hexa("CLE_DEFIS", env),
             cle_moderation=_hexa("CLE_MODERATION_PUBLIQUE", env),
-            webhook=webhook,
+            webhook=webhooks[0],
+            webhook_problemes=webhooks[1],
             dossier=env.get("DOSSIER", "/data"),
             app_id=env.get("APP_ID") or Config.app_id,
             attest_dev=env.get("ATTEST_DEV") == "1",

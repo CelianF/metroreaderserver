@@ -3,7 +3,12 @@ navireader.transiplan.fr {
 		Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
-	request_body {
+	@problemes path /v1/problemes
+	@reste not path /v1/problemes
+	request_body @problemes {
+		max_size 6MB
+	}
+	request_body @reste {
 		max_size 64KB
 	}
 	# Pas de directive log : elle garderait les adresses IP.

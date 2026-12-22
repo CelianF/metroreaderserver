@@ -376,6 +376,48 @@ async def test_tables_servies_a_l_app(tmp_path):
         assert list(r["tables"]) == ["Prix"] and r["tables"]["Prix"] == (TABLES / "Prix.json").read_text()
 
 
+@joue
+async def test_probleme_signale_part_sur_discord(tmp_path):
+    recus = []
+
+    async def discord(r):
+        d = await r.post() if r.content_type.startswith("multipart") else None
+        recus.append((json.loads(d["payload_json"]) if d else await r.json(),
+                      (d["files[0]"].filename, d["files[0]"].file.read()) if d else None))
+        return web.Response(status=panne or 204)
+
+    panne = 0
+    app = web.Application(client_max_size=10 ** 8)
+    app.router.add_post("/x", discord)
+    async with TestServer(app) as faux, Banc(tmp_path, requetes_ip_minute=1000) as b:
+        b.s.discord._url_problemes = str(faux.make_url("/x"))
+        tel, _ = await b.inscrire()
+        base = dict(sorte="arret", texte="@everyone **Mauvais** arrêt", contact="", environnement={"App": "1.0 (100)", "Système": "iOS 27"})
+        carte = b'{"cardID": 1}'
+        assert (await b.poster(tel, "/v1/problemes", **base)).status == 204
+        [(m, f)] = recus
+        assert m["allowed_mentions"] == {"parse": []} and f is None and "Mauvais arrêt" in m["embeds"][0]["title"]
+        assert m["embeds"][0]["description"] == r"\@everyone \*\*Mauvais\*\* arrêt" and len(m["embeds"][0]["fields"]) == 2
+        r = await b.poster(tel, "/v1/problemes", **base, fichier={"type": "metropass", "contenu": b64(carte)})
+        assert r.status == 204 and recus[1][1] == ("fichier.metropass", carte)
+        for faux_champ in ({"sorte": "x"}, {"sorte": []}, {"texte": " "}, {"texte": "a" * 1501}, {"environnement": 3}, {"environnement": {"App": 3}},
+                           {"fichier": {"type": "exe", "contenu": b64(b"MZ")}}, {"fichier": {"type": "png", "contenu": b64(b"MZ")}},
+                           {"fichier": {"type": "json", "contenu": b64(b"{")}}, {"fichier": {"type": [], "contenu": ""}}):
+            assert (await b.poster(tel, "/v1/problemes", **base | faux_champ)).status == 400, faux_champ
+            tel, _ = await b.inscrire()         # le quota de requêtes par minute
+        # Un inconnu n'obtient même pas qu'on lise son fichier ; les autres routes restent à 64 ko.
+        assert (await b.c.post("/v1/problemes", data=b"x" * 10 ** 6, headers={"X-Cle": b64(b"0" * 32)})).status == 401
+        assert (await b.poster(tel, "/v1/contributions", arrets=["x" * 100_000])).status == 413
+        gros = b"\xff\xd8\xff" + bytes(4 * 1024 * 1024 - 3)
+        assert (await b.poster(tel, "/v1/problemes", **base, fichier={"type": "jpg", "contenu": b64(gros)})).status == 204
+        assert recus[-1][1] == ("fichier.jpg", gros)
+        assert (await b.poster(tel, "/v1/problemes", **base, fichier={"type": "jpg", "contenu": b64(gros + b"0")})).status == 400
+        panne = 500
+        assert (await b.poster(tel, "/v1/problemes", **base)).status == 502
+        panne = 0
+        assert [(await b.poster(tel, "/v1/problemes", **base)).status for _ in range(4)] == [204, 204, 204, 429]
+
+
 def test_tables_lisibles_par_l_app():
     """Ce que l'app exige pour décoder chaque table : modifiées ici à la main, elles se vérifient ici."""
     lire = lambda n: json.loads((TABLES / f"{n}.json").read_text(encoding="utf-8"))

@@ -24,6 +24,14 @@ Seulement si l'utilisateur a dit oui, et seulement les arrêts qu'il a nommés l
 
 Jamais le numéro de carte, l'heure d'une validation ou la position.
 
+**« Signaler un problème »** est à part, et marche partage éteint : c'est l'utilisateur qui l'envoie. Partent
+la sorte de problème, son texte, un contact s'il en laisse un, l'environnement que le formulaire affiche
+(modèle, système, version, langue, réglages de l'app), et le fichier s'il en joint un. Le serveur relaie le tout sur le Discord de modération et n'en garde rien.
+Un `.metropass` joint contient, lui, la carte et ses trajets : l'app le dit avant l'envoi.
+
+**« Patchs officiels »**, sans le partage, ne fait que recevoir les tables de l'app : partent leurs empreintes,
+les mêmes pour tout le monde.
+
 ## Ce que le serveur peut savoir, et ce qu'il ne peut pas
 
 **La base ne relie pas les arrêts d'un même appareil.** Le `tag` change d'un arrêt à l'autre.
@@ -122,7 +130,7 @@ mots de passe. Pour que le bannissement survive à une réinstallation, ajouter 
 ## Changer un prix ou un forfait dans l'app
 
 Les tables de [`donnees/app/`](donnees/app) remplacent celles que l'app embarque, chez ceux qui ont
-accepté le partage, sans passer par l'App Store. Depuis GitHub : modifier le fichier, valider, attendre que
+accepté le partage ou les patchs officiels, sans passer par l'App Store. Depuis GitHub : modifier le fichier, valider, attendre que
 les tests passent, puis Actions > deployer. L'app les prend dans l'heure et s'en sert au lancement suivant.
 
 - **Un prix** : `Prix.json`. `prix` en euros ; sans lui, l'app sait la période mais pas le montant.
@@ -130,7 +138,7 @@ les tests passent, puis Actions > deployer. L'app les prend dans l'heure et s'en
 - **Toute autre table de l'app** : la déposer ici sous le même nom (`NavigoLines.json`…). La retirer rend
   à l'app la sienne. Une table que l'app ne sait pas lire est ignorée.
 
-Reporter ensuite le changement dans l'app, pour ceux qui n'ont pas accepté le partage.
+Reporter ensuite le changement dans l'app, pour ceux qui n'ont accepté ni l'un ni l'autre.
 
 ## Modérer
 
