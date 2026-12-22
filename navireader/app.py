@@ -4,6 +4,7 @@ import asyncio
 import base64
 import binascii
 import contextlib
+import datetime as dt
 import gzip
 import hmac
 import json
@@ -115,6 +116,24 @@ def charger_tables(dossier: Path) -> dict[str, tuple[str, str]]:
     return tables
 
 
+def numeroter(tables: dict[str, tuple[str, str]], fichier: Path) -> dict:
+    """Le numéro et la date du patch, que l'app affiche : ils avancent quand un déploiement
+    change une table, et le volume les garde d'un déploiement à l'autre."""
+    empreinte = sha256(json.dumps({n: e for n, (_, e) in tables.items()}, sort_keys=True).encode()).hexdigest()
+    try:
+        d = json.loads(fichier.read_text())
+        if d["empreinte"] == empreinte:
+            return {"numero": int(d["numero"]), "date": str(d["date"])}
+        numero = int(d["numero"]) + 1
+    except FileNotFoundError:
+        numero = 1
+    patch = {"numero": numero, "date": dt.datetime.now(dt.UTC).date().isoformat()}
+    neuf = fichier.with_suffix(".neuf")
+    neuf.write_text(json.dumps(patch | {"empreinte": empreinte}))
+    neuf.replace(fichier)
+    return patch
+
+
 class Service:
     def __init__(self, config: Config, racine: bytes = RACINE_APPLE):
         self.c, self.racine = config, racine
@@ -133,6 +152,7 @@ class Service:
         self.a_publier = asyncio.Event()
         self.publie = self.publie_gz = self.etag = None
         self.tables = charger_tables(TABLES)
+        self.patch = numeroter(self.tables, Path(config.dossier) / "patch.json")
         self.plein = False
 
     # ── Publication
@@ -267,7 +287,7 @@ class Service:
         connues = d.get("connues")
         if not isinstance(connues, dict):
             raise Refus(400, "champ")
-        rep = web.json_response({"version": 1, "noms": list(self.tables),
+        rep = web.json_response({"version": 1, "patch": self.patch, "noms": list(self.tables),
                                  "tables": {n: t for n, (t, e) in self.tables.items() if connues.get(n) != e}},
                                 headers={"Cache-Control": "no-store"})
         rep.enable_compression()

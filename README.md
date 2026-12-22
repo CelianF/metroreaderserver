@@ -138,6 +138,8 @@ les tests passent, puis Actions > deployer. L'app les prend dans l'heure et s'en
 - **Toute autre table de l'app** : la déposer ici sous le même nom (`NavigoLines.json`…). La retirer rend
   à l'app la sienne. Une table que l'app ne sait pas lire est ignorée.
 
+Chaque déploiement qui change une table donne un nouveau numéro de patch, que l'app affiche avec sa date.
+
 Reporter ensuite le changement dans l'app, pour les nouvelles installations, hors ligne au premier lancement, et ceux qui les refusent.
 
 ## Modérer

@@ -19,7 +19,7 @@ from cryptography.x509.oid import NameOID
 from nacl.public import PrivateKey
 
 from navireader import admin, attest
-from navireader.app import SERVICE, TABLES, charger_tables, creer
+from navireader.app import SERVICE, TABLES, charger_tables, creer, numeroter
 from navireader.base import Base
 from navireader.config import Config, ConfigInvalide
 from outils.moderation import bannir
@@ -370,6 +370,7 @@ async def test_tables_servies_a_l_app(tmp_path):
         assert (await b.poster(tel, "/v1/donnees")).status == 400
         d = await (await b.poster(tel, "/v1/donnees", connues={})).json()
         assert {"Prix", "Tariffs", "StopCorrections"} <= set(d["noms"]) and set(d["tables"]) == set(d["noms"])
+        assert d["patch"]["numero"] == 1 and dt.date.fromisoformat(d["patch"]["date"])
         # Seule la table périmée revient ; l'empreinte est celle des octets du fichier.
         connues = {n: sha256(t.encode()).hexdigest() for n, t in d["tables"].items()}
         r = await (await b.poster(tel, "/v1/donnees", connues=connues | {"Prix": "vieille", "Inconnue": "x"})).json()
@@ -437,6 +438,11 @@ def test_tables_lisibles_par_l_app():
                         "GateCorrections": {"provider_id", "location_id", "gate"},
                         "CorrespondancesVoiePublique": {"nom", "gares"}}.items():
         assert all(champs <= set(x) for x in lire(nom)), nom
+
+
+def test_le_patch_avance_quand_une_table_change(tmp_path):
+    f, a, b = tmp_path / "patch.json", {"Prix": ("{}", "a")}, {"Prix": ("{}", "b")}
+    assert [numeroter(t, f)["numero"] for t in (a, a, b, b, a)] == [1, 1, 2, 2, 3]
 
 
 def test_table_abimee_refusee_au_demarrage(tmp_path):
