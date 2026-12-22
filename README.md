@@ -27,7 +27,7 @@ Jamais le numéro de carte, l'heure d'une validation ou la position.
 **« Signaler un problème »** est à part, et marche partage éteint : c'est l'utilisateur qui l'envoie. Partent
 la sorte de problème, son texte, un contact s'il en laisse un, l'environnement que le formulaire affiche
 (modèle, système, version, langue, réglages de l'app), et la capture ou les pass qu'il joint. Le serveur relaie le tout sur le Discord de modération et n'en garde rien.
-Un `.metropass` joint contient, lui, la carte et ses trajets : l'app le dit avant l'envoi.
+Un `.metropass` joint contient, lui, la carte et ses trajets.
 
 **« Patchs officiels »**, sans le partage, ne fait que recevoir les tables de l'app : partent leurs empreintes,
 les mêmes pour tout le monde.
