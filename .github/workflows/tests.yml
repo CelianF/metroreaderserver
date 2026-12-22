@@ -19,3 +19,18 @@ jobs:
       - uses: actions/checkout@v4
       - run: shellcheck -S warning deploiement/*.sh tests/*.sh
       - run: tests/deploiement.sh
+  mac:   # ce que deployer.sh lance sur l'ordinateur : bash 3.2 et le Python de macOS
+    runs-on: macos-latest
+    timeout-minutes: 10
+    env:
+      NAVIREADER_CLE: /tmp/navireader-ci/moderation.key
+    steps:
+      - uses: actions/checkout@v4
+      - run: for f in deploiement/*.sh; do /bin/bash -n "$f"; done
+      - run: |
+          /usr/bin/python3 --version
+          /usr/bin/python3 -m venv .venv
+          .venv/bin/pip install -q pynacl
+          A=$(.venv/bin/python outils/moderation.py cles)
+          [[ "$A" =~ ^[0-9a-f]{64}$ && "$A" == "$(.venv/bin/python outils/moderation.py cles)" ]]
+          .venv/bin/python outils/moderation.py bannir cle nom </dev/null

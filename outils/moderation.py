@@ -43,13 +43,14 @@ def bannir(cle: str, nom: str, export: list[dict], privee: bytes) -> dict:
 
 
 if __name__ == "__main__":
-    match sys.argv[1:]:
-        case ["cles"]:
-            print(cles())
-        case ["bannir", cle, nom]:
-            ordres = bannir(cle, nom, [json.loads(l) for l in sys.stdin if l.strip()],
-                            bytes.fromhex(FICHIER.read_text()))
-            print(f"{len(ordres['bannir'])} appareil(s), {len(ordres['supprimer'])} voix", file=sys.stderr)
-            print(json.dumps(ordres))
-        case _:
-            sys.exit(__doc__)
+    # Pas de `match` : le Python livré avec macOS est un 3.9.
+    args = sys.argv[1:]
+    if args == ["cles"]:
+        print(cles())
+    elif len(args) == 3 and args[0] == "bannir":
+        ordres = bannir(args[1], args[2], [json.loads(l) for l in sys.stdin if l.strip()],
+                        bytes.fromhex(FICHIER.read_text()))
+        print(f"{len(ordres['bannir'])} appareil(s), {len(ordres['supprimer'])} voix", file=sys.stderr)
+        print(json.dumps(ordres))
+    else:
+        sys.exit(__doc__)
