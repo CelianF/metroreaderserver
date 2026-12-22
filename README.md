@@ -4,7 +4,9 @@ Le serveur qui partage, entre les utilisateurs de [NaviReader](https://github.co
 les arrêts que le référentiel ne sait pas nommer. Il est public pour que chacun puisse vérifier
 ce qu'il fait de ce qu'il reçoit.
 
-API : `https://navireader.transiplan.fr/v1/`. Les noms publiés le sont sous
+API : `https://navireader.transiplan.fr/v1/`. La liste des arrêts n'est servie qu'à l'app, par une
+demande signée avec App Attest : lisible par tous, elle montrerait, tant que peu de gens partagent,
+les quartiers où ils passent. Les noms sont sous
 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), source Île-de-France Mobilités et contributeurs.
 
 ## Ce que l'app envoie
@@ -42,6 +44,8 @@ Les limites, dites franchement :
   permet de retirer tout ce qu'a envoyé un spammeur.
 - Les alertes Discord sont groupées et mélangées, mais un lot d'une heure creuse peut venir
   d'une seule personne.
+- Une app authentifiée reçoit la liste entière, sans auteur ni date. Quelqu'un qui forcerait son propre
+  iPhone pourrait la lire ; plus il y a de contributeurs, moins elle désigne quelqu'un.
 - C'est donc anonyme pour le public et pour le serveur, pseudonyme au sens du RGPD.
 
 ## Conflits
@@ -73,8 +77,8 @@ d'arrêt ; liens, numéros de téléphone et répétitions sont refusés. Voir [
 
 ## Sécurité
 
-- **App Attest** : seul un appareil dont Apple a certifié l'app et la clé peut écrire, et chaque
-  envoi est signé, avec un défi de cinq minutes et un compteur contre le rejeu.
+- **App Attest** : seul un appareil dont Apple a certifié l'app et la clé peut lire la liste ou écrire, et chaque
+  envoi et chaque lecture de la liste sont signés, avec un défi de cinq minutes et un compteur contre le rejeu.
 - **Quotas** : 100 arrêts par appareil et par jour, 10 requêtes par minute ; 60 requêtes par minute
   et 30 inscriptions par heure et par IP ; 5 000 écritures par jour au total. La lecture continue quand
   l'écriture s'arrête.

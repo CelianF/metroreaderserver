@@ -30,7 +30,13 @@ par_caddy() {
     --resolve navireader.transiplan.fr:8443:127.0.0.1 "https://navireader.transiplan.fr:8443$1"
 }
 par_caddy /v1/sante | grep '"ok": *true'
-par_caddy /v1/arrets.json | grep ODbL
+# La liste des arrêts ne se lit pas sans l'app.
+for route in "GET /v1/arrets.json" "GET /v1/arrets" "POST /v1/arrets"; do
+  code=$(curl -sk -X "${route% *}" -o "$B/liste" -w '%{http_code}' --max-time 10 \
+    --resolve navireader.transiplan.fr:8443:127.0.0.1 "https://navireader.transiplan.fr:8443${route#* }")
+  [[ "$code" == 40[0-5] ]]
+  if grep arrets "$B/liste"; then exit 1; fi
+done
 AVANT=$(sudo md5sum /opt/navireader/.env)
 PATH="$B:$PATH" deploiement/deployer.sh          # un second passage garde les secrets
 [[ "$(sudo md5sum /opt/navireader/.env)" == "$AVANT" ]]

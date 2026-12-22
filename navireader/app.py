@@ -133,7 +133,7 @@ class Service:
         self.verifier_defi(d.get("defi"))
         return brut, d
 
-    async def signe(self, r: web.Request) -> tuple[dict, dict]:
+    async def signe(self, r: web.Request, banni_admis: bool = False) -> tuple[dict, dict]:
         """Le corps d'un envoi signé, et l'appareil qui l'a signé."""
         brut, d = await self.corps(r)
         cle_id = _b64(r.headers.get("X-Cle"), 64)
@@ -149,7 +149,7 @@ class Service:
             raise Refus(401, "signature")
         if not self.q_appareil.prendre(appareil["id"]):
             raise Refus(429, "trop")
-        if appareil["banni"]:
+        if appareil["banni"] and not banni_admis:
             await self.dc.bannir(d.get("jeton") if isinstance(d.get("jeton"), str) else None)
             raise Refus(403, "banni")
         return d, appareil
@@ -191,9 +191,12 @@ class Service:
     # ── Routes
 
     async def r_arrets(self, r: web.Request) -> web.Response:
-        entetes = {"ETag": self.etag, "Cache-Control": "public, max-age=900", "Vary": "Accept-Encoding"}
-        if self.etag in r.headers.get("If-None-Match", ""):
-            return web.Response(status=304, headers=entetes)
+        """La liste, pour l'app seulement : tant que peu de gens partagent, la carte des arrêts
+        nommés dessine leur quartier. Elle ne se lit donc pas depuis le web."""
+        d, _ = await self.signe(r, banni_admis=True)    # un banni n'écrit plus, mais lit encore
+        entetes = {"ETag": self.etag, "Cache-Control": "no-store"}
+        if d.get("etag") == self.etag:
+            return web.Response(status=204, headers=entetes)
         if "gzip" in r.headers.get("Accept-Encoding", ""):
             return web.Response(body=self.publie_gz, content_type="application/json",
                                 headers=entetes | {"Content-Encoding": "gzip"})
@@ -356,7 +359,7 @@ def creer(config: Config, racine: bytes = RACINE_APPLE) -> web.Application:
     app = web.Application(middlewares=[garde], client_max_size=CORPS_MAX)
     app[SERVICE] = s
     app.router.add_get("/v1/sante", s.r_sante)
-    app.router.add_get("/v1/arrets.json", s.r_arrets)
+    app.router.add_post("/v1/arrets", s.r_arrets)
     app.router.add_get("/v1/defi", s.r_defi)
     app.router.add_post("/v1/appareils", s.r_appareils)
     app.router.add_post("/v1/contributions", s.r_contributions)

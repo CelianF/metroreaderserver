@@ -118,7 +118,7 @@ class Banc:
 
     async def publies(self):
         self.s.publier()
-        return (await (await self.c.get("/v1/arrets.json")).json())["arrets"]
+        return json.loads(self.s.publie)["arrets"]
 
     def moderer(self, *args, entree=""):
         s = io.StringIO()
@@ -244,9 +244,9 @@ async def test_quotas(tmp_path):
         assert (await b.envoyer(tel, tel.arret("Cocteau", 9)))[0] == 429
         await b.inscrire()
         assert (await b.inscrire())[1] == 429
-        assert {(await b.c.get("/v1/arrets.json")).status for _ in range(25)} == {200, 429}
+        assert {(await b.c.get("/v1/defi")).status for _ in range(25)} == {200, 429}
         autre = {"X-Forwarded-For": "1.2.3.4, 5.6.7.8"}
-        assert (await b.c.get("/v1/arrets.json", headers=autre)).status == 200
+        assert (await b.c.get("/v1/defi", headers=autre)).status == 200
 
 
 @joue
@@ -302,7 +302,7 @@ async def test_base_chiffree_sauvegarde_et_plafond(tmp_path):
                 break
         assert (s, r) == (503, {"erreur": "plein"})
         assert b.s.base.chemin.stat().st_size <= 1024 * 1024
-        assert (await b.c.get("/v1/arrets.json")).status == 200         # la lecture continue
+        assert (await b.poster(tel, "/v1/arrets")).status == 200         # la lecture continue
 
 
 @joue
@@ -337,10 +337,29 @@ async def test_cache_etag_et_signalement(tmp_path):
         tel, _ = await b.inscrire()
         await b.envoyer(tel, tel.arret("Cocteau"))
         await b.publies()
-        r = await b.c.get("/v1/arrets.json")
-        assert (await b.c.get("/v1/arrets.json", headers={"If-None-Match": r.headers["ETag"]})).status == 304
+        r = await b.poster(tel, "/v1/arrets")
+        assert (await r.json())["arrets"][0]["nom"] == "Cocteau" and r.headers["Cache-Control"] == "no-store"
+        assert (await b.poster(tel, "/v1/arrets", etag=r.headers["ETag"])).status == 204
         r = await b.poster(tel, "/v1/signalements", arret=tel.arret(), nom="Cocteau")
         assert r.status == 204 and "Cocteau\t1" in b.moderer("signalements")
+
+
+@joue
+async def test_la_liste_ne_se_lit_pas_depuis_le_web(tmp_path):
+    """Publique, elle montrait les quartiers des premiers utilisateurs."""
+    async with Banc(tmp_path) as b:
+        tel, _ = await b.inscrire()
+        await b.envoyer(tel, tel.arret("Cocteau"))
+        await b.publies()
+        corps = json.dumps({"defi": await b.defi()}).encode()
+        for r in (await b.c.get("/v1/arrets.json"), await b.c.get("/v1/arrets"), await b.c.post("/v1/arrets"),
+                  await b.c.post("/v1/arrets", data=corps),                                  # sans signature
+                  await b.brut(IPhone(), "/v1/arrets", corps, IPhone().signer(corps)),       # appareil inconnu
+                  await b.brut(tel, "/v1/arrets", corps, IPhone().signer(corps))):           # signature d'un autre
+            assert r.status in (400, 401, 404, 405) and "Cocteau" not in await r.text()
+        signature = tel.signer(corps)
+        assert (await b.brut(tel, "/v1/arrets", corps, signature)).status == 200
+        assert (await b.brut(tel, "/v1/arrets", corps, signature)).status == 401             # rejouée
 
 
 def test_secrets_exiges_et_jamais_affiches():

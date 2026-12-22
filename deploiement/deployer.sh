@@ -66,5 +66,5 @@ curl -fsS --retry 12 --retry-delay 5 --retry-all-errors https://navireader.trans
 if distant "sudo -n grep -q '^DISCORD_WEBHOOK=.' $D/.env"; then
   distant "sudo -n docker exec navireader python -m navireader.admin essai" || echo "Le serveur marche, mais Discord n'a pas répondu : vérifie le webhook dans $D/.env." >&2
 fi
-echo "En ligne : https://navireader.transiplan.fr/v1/arrets.json"
+echo "En ligne : https://navireader.transiplan.fr/v1/sante"
 echo "Retour arrière : ssh $VPS 'sudo docker tag navireader:precedent navireader:courant && sudo docker compose -p navireader --project-directory $D/source up -d --no-build'"
