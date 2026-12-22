@@ -27,9 +27,10 @@ else
   if [[ -z "${WEBHOOK+x}" ]]; then
     read -rsp "Colle le webhook Discord puis Entrée (rien ne s'affiche, vide pour aucun) : " WEBHOOK; echo
   fi
+  # Le 600 est posé avant d'écrire : umask ne vaut rien si /opt a une ACL par défaut.
   # Par l'entrée standard : rien dans la liste des processus ni dans l'historique du shell.
   printf 'CLE_MODERATION_PUBLIQUE=%s\nDISCORD_WEBHOOK=%s\nDIGEST_MINUTES=60\n' "$PUBLIQUE" "$WEBHOOK" |
-    ssh "$VPS" "sudo -n sh -c 'set -e; umask 077; mkdir -p $D; chmod 755 $D; { cat; echo CLE_BASE=\$(openssl rand -hex 32); echo CLE_DEFIS=\$(openssl rand -hex 32); } > $D/.env.neuf; mv $D/.env.neuf $D/.env'"
+    ssh "$VPS" "sudo -n sh -c 'set -e; mkdir -p $D; chmod 755 $D; rm -f $D/.env.neuf; install -m 600 /dev/null $D/.env.neuf; { cat; echo CLE_BASE=\$(openssl rand -hex 32); echo CLE_DEFIS=\$(openssl rand -hex 32); } > $D/.env.neuf; mv $D/.env.neuf $D/.env'"
 fi
 
 echo "== Code $(git rev-parse --short HEAD) (la première construction prend quelques minutes)"
