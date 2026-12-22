@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Joue deployer.sh et mise-a-jour.sh en entier sur une machine jetable (la CI) : un vrai Caddy,
 # un vrai conteneur, et un « ssh » qui exécute sur place. Ne pas lancer ailleurs : écrit dans /opt.
-set -euo pipefail
+set -euxo pipefail
 [[ "${CI:-}" == true ]] || { echo "Réservé à la CI." >&2; exit 1; }
 B=$(mktemp -d)
 cat > "$B/ssh" <<'S'
