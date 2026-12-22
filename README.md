@@ -29,8 +29,8 @@ la sorte de problème, son texte, un contact s'il en laisse un, l'environnement 
 (modèle, système, version, langue, réglages de l'app), et la capture ou les pass qu'il joint. Le serveur relaie le tout sur le Discord de modération et n'en garde rien.
 Un `.metropass` joint contient, lui, la carte et ses trajets.
 
-**« Patchs officiels »**, sans le partage, ne fait que recevoir les tables de l'app : partent leurs empreintes,
-les mêmes pour tout le monde.
+**« Patchs officiels »**, allumé d'origine et refusable dans les Réglages, ne fait que recevoir les tables de
+l'app : partent leurs empreintes, qui ne disent que la version de l'app et les patchs déjà reçus, et la preuve App Attest.
 
 ## Ce que le serveur peut savoir, et ce qu'il ne peut pas
 
@@ -129,8 +129,8 @@ mots de passe. Pour que le bannissement survive à une réinstallation, ajouter 
 
 ## Changer un prix ou un forfait dans l'app
 
-Les tables de [`donnees/app/`](donnees/app) remplacent celles que l'app embarque, chez ceux qui ont
-accepté le partage ou les patchs officiels, sans passer par l'App Store. Depuis GitHub : modifier le fichier, valider, attendre que
+Les tables de [`donnees/app/`](donnees/app) remplacent celles que l'app embarque, sauf chez ceux
+qui ont refusé les patchs officiels, sans passer par l'App Store. Depuis GitHub : modifier le fichier, valider, attendre que
 les tests passent, puis Actions > deployer. L'app les prend dans l'heure et s'en sert au lancement suivant.
 
 - **Un prix** : `Prix.json`. `prix` en euros ; sans lui, l'app sait la période mais pas le montant.
@@ -138,7 +138,7 @@ les tests passent, puis Actions > deployer. L'app les prend dans l'heure et s'en
 - **Toute autre table de l'app** : la déposer ici sous le même nom (`NavigoLines.json`…). La retirer rend
   à l'app la sienne. Une table que l'app ne sait pas lire est ignorée.
 
-Reporter ensuite le changement dans l'app, pour ceux qui n'ont accepté ni l'un ni l'autre.
+Reporter ensuite le changement dans l'app, pour les nouvelles installations, hors ligne au premier lancement, et ceux qui les refusent.
 
 ## Modérer
 
