@@ -11,6 +11,8 @@ import json
 import logging
 import os
 import time
+import zlib
+from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 
@@ -110,7 +112,9 @@ def charger_tables(dossier: Path) -> dict[str, tuple[str, str]]:
     tables = {}
     for f in sorted(dossier.glob("*.json")):
         texte = f.read_text(encoding="utf-8")
-        if not json.loads(texte):
+        # Chaque objet se réduit à « plein ou vide » : construits, ceux de NavigoStations
+        # prendraient près de 100 Mo sur les 160 du conteneur.
+        if not json.loads(texte, object_pairs_hook=bool):
             raise ValueError(f"{f.name} est vide")
         tables[f.stem] = (texte, sha256(texte.encode()).hexdigest())
     return tables
@@ -154,8 +158,26 @@ class Service:
         self.tables = charger_tables(TABLES)
         self.patch = numeroter(self.tables, Path(config.dossier) / "patch.json")
         self.plein = False
+        # Peu d'assortiments différents : une version de l'app et un patch reçu en font un.
+        self.paquet = lru_cache(maxsize=6)(self._paquet)
 
     # ── Publication
+
+    def _paquet(self, voulues: tuple[str, ...]) -> bytes:
+        """La réponse de /v1/donnees, déjà compressée. Une table peut peser 9 Mo : préparée à
+        chaque demande, elle épuisait la mémoire dès cinq téléchargements à la fois. Découper le
+        texte évite d'en tenir deux copies de plus."""
+        z = zlib.compressobj(6, zlib.DEFLATED, 31)   # 31 : gzip
+        tete = json.dumps({"version": 1, "patch": self.patch, "noms": list(self.tables)})
+        sortie = [z.compress(f'{tete[:-1]}, "tables": {{'.encode())]
+        for i, nom in enumerate(voulues):
+            texte = self.tables[nom][0]
+            sortie.append(z.compress(f'{", " if i else ""}{json.dumps(nom)}: "'.encode()))
+            for d in range(0, len(texte), 65536):
+                sortie.append(z.compress(json.dumps(texte[d:d + 65536], ensure_ascii=False)[1:-1].encode()))
+            sortie.append(z.compress(b'"'))
+        sortie += [z.compress(b"}}"), z.flush()]
+        return b"".join(sortie)
 
     def publier(self) -> None:
         arrets = []
@@ -287,11 +309,13 @@ class Service:
         connues = d.get("connues")
         if not isinstance(connues, dict):
             raise Refus(400, "champ")
-        rep = web.json_response({"version": 1, "patch": self.patch, "noms": list(self.tables),
-                                 "tables": {n: t for n, (t, e) in self.tables.items() if connues.get(n) != e}},
-                                headers={"Cache-Control": "no-store"})
-        rep.enable_compression()
-        return rep
+        corps = self.paquet(tuple(n for n, (_, e) in self.tables.items() if connues.get(n) != e))
+        entetes = {"Cache-Control": "no-store", "Vary": "Accept-Encoding"}
+        if "gzip" in r.headers.get("Accept-Encoding", ""):
+            entetes["Content-Encoding"] = "gzip"
+        else:
+            corps = gzip.decompress(corps)
+        return web.Response(body=corps, content_type="application/json", charset="utf-8", headers=entetes)
 
     async def r_defi(self, r):
         return web.json_response({"defi": self.defi()}, headers={"Cache-Control": "no-store"})

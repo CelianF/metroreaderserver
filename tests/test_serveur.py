@@ -375,6 +375,9 @@ async def test_tables_servies_a_l_app(tmp_path):
         connues = {n: sha256(t.encode()).hexdigest() for n, t in d["tables"].items()}
         r = await (await b.poster(tel, "/v1/donnees", connues=connues | {"Prix": "vieille", "Inconnue": "x"})).json()
         assert list(r["tables"]) == ["Prix"] and r["tables"]["Prix"] == (TABLES / "Prix.json").read_text()
+        # Toutes les tables arrivent au caractère près, coupures de 64 Ko comprises.
+        assert d["tables"] == {f.stem: f.read_text(encoding="utf-8") for f in TABLES.glob("*.json")}
+        assert (await (await b.poster(tel, "/v1/donnees", connues=connues)).json())["tables"] == {}
 
 
 @joue
