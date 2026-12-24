@@ -12,9 +12,22 @@ navireader.transiplan.fr {
 		max_size 64KB
 	}
 	# Pas de directive log : elle garderait les adresses IP.
-	reverse_proxy navireader:8080 {
-		transport http {
-			response_header_timeout 20s
+	redir /confidentialite /confidentialite/ 308
+	# Page statique : deployer.sh copie site/ dans /opt/sites/www/navireader.
+	handle /confidentialite/* {
+		header {
+			Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+		}
+		root * /srv/sites/navireader
+		file_server
+	}
+	handle {
+		reverse_proxy navireader:8080 {
+			transport http {
+				response_header_timeout 20s
+			}
 		}
 	}
 }

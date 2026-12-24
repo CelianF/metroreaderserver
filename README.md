@@ -1,7 +1,8 @@
-# metroreaderserver
+# Serveur de NaviReader
 
 Le serveur qui partage, entre les utilisateurs de [NaviReader](https://github.com/CelianF/metroreader),
-les arrêts que le référentiel ne sait pas nommer. Il est public pour que chacun puisse vérifier
+les arrêts que le référentiel ne sait pas nommer. Il sert aussi la
+[politique de confidentialité](https://navireader.transiplan.fr/confidentialite/) de l'app ([`site/`](site/)). Il est public pour que chacun puisse vérifier
 ce qu'il fait de ce qu'il reçoit.
 
 API : `https://navireader.transiplan.fr/v1/`. La liste des arrêts n'est servie qu'à l'app, par une
@@ -120,7 +121,7 @@ VPS=utilisateur@machine deploiement/cle-github.sh
 
 La clé créée est bridée sur le VPS à [`mise-a-jour.sh`](deploiement/mise-a-jour.sh) : elle met à jour
 ce conteneur ou revient en arrière, rien d'autre. `compose.yml`, Caddy et `.env` ne changent que par
-`deployer.sh`.
+`deployer.sh`, comme la page de confidentialité.
 
 Le premier passage de `deployer.sh` crée les secrets et demande le webhook Discord. La clé privée de modération reste
 dans `~/.navireader/moderation.key` : la garder, avec une copie de `CLE_BASE`, dans un gestionnaire de

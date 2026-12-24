@@ -47,6 +47,10 @@ distant "set -e; if sudo -n docker image inspect navireader:courant >/dev/null 2
   exit 1
 }
 
+echo "== Page de confidentialité"
+distant "set -e; W=/opt/sites/www/navireader; sudo -n install -d -m 755 /opt/sites/www \$W \$W/confidentialite
+  sudo -n install -m 644 $D/source/site/confidentialite/index.html \$W/confidentialite/index.html"
+
 echo "== Caddy"
 # Un extrait cassé couperait aussi teabot.fr au prochain redémarrage : on le retire s'il ne valide pas.
 distant "set -e; F=/opt/sites/caddy/navireader.caddy; A=$D/navireader.caddy.avant
