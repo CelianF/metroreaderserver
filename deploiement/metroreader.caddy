@@ -1,0 +1,14 @@
+# Page statique : site/ est copié dans /opt/sites/www/metroreader sur le VPS.
+metroreader.transiplan.fr {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+	# Pas de directive log : elle garderait les adresses IP.
+	redir / /confidentialite/ 302
+	root * /srv/sites/metroreader
+	file_server
+}
