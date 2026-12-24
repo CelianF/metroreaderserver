@@ -48,7 +48,7 @@ distant "set -e; if sudo -n docker image inspect navireader:courant >/dev/null 2
 }
 
 echo "== Page de confidentialité"
-distant "set -e; W=/opt/sites/www/navireader; sudo -n install -d -m 755 /opt/sites/www \$W \$W/confidentialite
+distant "set -e; W=/opt/sites/www/navireader; sudo -n mkdir -p \$W/confidentialite; sudo -n chmod 755 \$W \$W/confidentialite
   sudo -n install -m 644 $D/source/site/confidentialite/index.html \$W/confidentialite/index.html"
 
 echo "== Caddy"
