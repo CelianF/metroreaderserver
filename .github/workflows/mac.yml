@@ -1,0 +1,27 @@
+# Ce que deployer.sh lance sur l'ordinateur : bash 3.2 et le Python de macOS. À part, et seulement
+# quand ces fichiers changent : GitHub n'a pas toujours de Mac libre, et annule après 15 min
+# d'attente. Dans « tests », ça mettait en échec un changement de données qui n'y est pour rien.
+name: mac
+on:
+  push: &fichiers
+    paths: [deploiement/**, outils/moderation.py, .github/workflows/mac.yml]
+  pull_request: *fichiers
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    env:
+      NAVIREADER_CLE: /tmp/navireader-ci/moderation.key
+    steps:
+      - uses: actions/checkout@v4
+      - run: for f in deploiement/*.sh; do /bin/bash -n "$f"; done
+      - run: |
+          /usr/bin/python3 --version
+          /usr/bin/python3 -m venv .venv
+          .venv/bin/pip install -q pynacl
+          A=$(.venv/bin/python outils/moderation.py cles)
+          [[ "$A" =~ ^[0-9a-f]{64}$ && "$A" == "$(.venv/bin/python outils/moderation.py cles)" ]]
+          .venv/bin/python outils/moderation.py bannir cle nom </dev/null
