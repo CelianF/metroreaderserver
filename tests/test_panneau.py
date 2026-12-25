@@ -10,9 +10,11 @@ import cbor2
 import pytest
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from nacl.public import PrivateKey
 
 from navireader import catalogue, panneau, regles
 from navireader.app import SERVICE, TABLES
+from navireader.base import Base
 from navireader.passkey import b64url
 from outils import reporter_regles
 from tests.test_serveur import Banc, IPhone
@@ -320,6 +322,15 @@ def test_avancement(tmp_path):
             dsp = {e[0]: e for e in (await n.lire("couverture"))[1]["exploitants"]}
             assert sum(dsp[236][4:7]) == avant + 1
     lancer(f)
+
+
+def test_une_cle_par_personne(tmp_path):
+    """Deux personnes peuvent être invitées ensemble ; une nouvelle clé ne remplace que la sienne."""
+    base = Base(tmp_path / "b.db", os.urandom(32), bytes(PrivateKey.generate().public_key))
+    ancienne, doc, neuve = base.nouvelle_cle("Célian"), base.nouvelle_cle("Doc"), base.nouvelle_cle("Célian")
+    assert [base.cle_pour(c) for c in (ancienne, doc, neuve)] == [None, "Doc", "Célian"]
+    assert base.consommer_cle(neuve) and not base.consommer_cle(neuve)
+    assert base.cle_attendue() and base.cle_pour(doc) == "Doc"
 
 
 def test_reporter_dans_l_app(tmp_path):

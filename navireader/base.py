@@ -178,9 +178,9 @@ class Base:
     # ── Le panneau
 
     def nouvelle_cle(self, nom: str, duree: int = 900) -> str:
-        """Une clé à usage unique pour que cette personne enregistre sa passkey. La précédente ne vaut plus."""
+        """Une clé à usage unique pour que cette personne enregistre sa passkey. Sa précédente ne vaut plus."""
         cle = "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(20))
-        self.db.execute("DELETE FROM cle_panneau")
+        self.db.execute("DELETE FROM cle_panneau WHERE nom = ? OR expire <= ?", (nom, int(time.time())))
         self.db.execute("INSERT INTO cle_panneau VALUES (?, ?, ?)", (self._empreinte_cle(cle), nom, int(time.time()) + duree))
         return "-".join(cle[i:i + 5] for i in range(0, 20, 5))
 
