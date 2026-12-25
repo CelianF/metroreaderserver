@@ -32,6 +32,8 @@ class Config:
     app_id: str = "3H92LK9UXU.com.celianf.metroreaderapp"
     attest_dev: bool = False
     port: int = 8080
+    # L'adresse du panneau : une passkey ne vaut que pour elle.
+    origine: str = "https://navireader.transiplan.fr"
     base_max_mo: int = 500
     digest_minutes: int = 60
     # Quotas
@@ -65,6 +67,7 @@ class Config:
             app_id=env.get("APP_ID") or Config.app_id,
             attest_dev=env.get("ATTEST_DEV") == "1",
             port=entier("PORT", 8080),
+            origine=env.get("ORIGINE") or Config.origine,
             base_max_mo=entier("BASE_MAX_MO", 500),
             digest_minutes=entier("DIGEST_MINUTES", 60),
             arrets_par_jour=entier("ARRETS_PAR_JOUR", 100),

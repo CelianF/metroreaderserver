@@ -20,7 +20,7 @@ import aiohttp
 from aiohttp import web
 from sqlcipher3 import dbapi2 as sql
 
-from . import conflits
+from . import catalogue, conflits, regles
 from .alertes import Discord, echapper
 from .attest import AttestationRefusee, RACINE_APPLE, verifier_assertion, verifier_attestation
 from .base import Base
@@ -28,6 +28,7 @@ from .config import Config
 from .devicecheck import DeviceCheck
 from .limites import Quota, reseau
 from .noms import Referentiel
+from .panneau import Panneau
 
 journal = logging.getLogger("navireader")
 
@@ -155,11 +156,30 @@ class Service:
         self.problemes = asyncio.Semaphore(2)
         self.a_publier = asyncio.Event()
         self.publie = self.publie_gz = self.etag = None
-        self.tables = charger_tables(TABLES)
-        self.patch = numeroter(self.tables, Path(config.dossier) / "patch.json")
+        self.livrees = charger_tables(TABLES)
+        self.textes_livres = {n: self.livrees[n][0] for n in regles.TABLES.values()}
+        self.cat = catalogue.ouvrir()
         self.plein = False
         # Peu d'assortiments différents : une version de l'app et un patch reçu en font un.
         self.paquet = lru_cache(maxsize=6)(self._paquet)
+        self.regler()
+
+    # ── Les tables de l'app
+
+    def regles_publiees(self) -> list[tuple[dict, str]]:
+        l = self.base.db.execute("SELECT regles FROM publications WHERE annulee = 0 ORDER BY id DESC LIMIT 1").fetchone()
+        return [tuple(x) for x in json.loads(l[0])] if l else []
+
+    def regler(self) -> None:
+        """Pose les règles publiées depuis le panneau sur les tables livrées avec le serveur."""
+        try:
+            reglees = regles.tables_reglees(self.textes_livres, self.regles_publiees(), self.cat)
+        except Exception:       # un déploiement qui change une table ne doit pas empêcher de servir
+            journal.exception("règles du panneau ignorées")
+            reglees = {}
+        self.tables = self.livrees | {n: (t, sha256(t.encode()).hexdigest()) for n, t in reglees.items()}
+        self.patch = numeroter(self.tables, Path(self.c.dossier) / "patch.json")
+        self.paquet.cache_clear()
 
     # ── Publication
 
@@ -477,6 +497,7 @@ class Service:
             await asyncio.gather(*taches, return_exceptions=True)
             await self.discord.vider()
             self.base.db.close()
+            self.cat.close()
 
 
 def creer(config: Config, racine: bytes = RACINE_APPLE) -> web.Application:
@@ -509,6 +530,7 @@ def creer(config: Config, racine: bytes = RACINE_APPLE) -> web.Application:
     app.router.add_post("/v1/retrait", s.r_retrait)
     app.router.add_post("/v1/signalements", s.r_signalements)
     app.router.add_post("/v1/problemes", s.r_problemes)
+    Panneau(s).brancher(app)
     app.cleanup_ctx.append(s.vie)
     return app
 

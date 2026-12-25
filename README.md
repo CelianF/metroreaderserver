@@ -94,7 +94,10 @@ d'arrêt ; liens, numéros de téléphone et répétitions sont refusés. Voir [
 - **Taille** : 64 Ko par requête, 100 arrêts par lot, 8 noms par arrêt, base plafonnée à 500 Mo avec
   alerte à 80 %, 7 sauvegardes, appareils oubliés après un an.
 - **Conteneur** : sans root, système de fichiers en lecture seule, aucun port ouvert, 160 Mo.
-- La modération n'a pas de route web.
+- **Panneau de modération** (`/admin`) : fermé sans passkey. Une passkey ne s'enregistre qu'avec une clé à usage
+  unique, valable 15 minutes, tirée sur le VPS ou par quelqu'un qui a déjà un accès. Sessions en mémoire, fermées après
+  30 minutes sans geste, cookie `SameSite=Strict`, aucun script extérieur. Il ne montre ni appareil ni voix isolée :
+  relier ou bannir demande toujours la clé privée de modération, qui n'est pas sur le serveur.
 
 ## Développer
 
@@ -141,9 +144,21 @@ les tests passent, puis Actions > deployer. L'app les prend dans l'heure et s'en
 
 Chaque déploiement qui change une table donne un nouveau numéro de patch, que l'app affiche avec sa date.
 
+Les règles publiées depuis le panneau se posent par-dessus ces tables. Pour les reporter dans l'app, les exporter
+(Mon accès), puis `python3 outils/reporter_regles.py regles.json ../metroreader/metroreader/Data`.
+
 Reporter ensuite le changement dans l'app, pour les nouvelles installations, hors ligne au premier lancement, et ceux qui les refusent.
 
 ## Modérer
+
+Sur <https://navireader.transiplan.fr/admin> : arrêts envoyés, contradictions, règles de lecture, avancement par ligne
+et par réseau, publication d'un patch. Pour donner un accès :
+
+```bash
+ssh VPS sudo docker exec navireader python -m navireader.admin cle-panneau Prénom
+```
+
+`oublier-passkeys` retire tous les accès. Le reste marche aussi en ligne de commande :
 
 ```bash
 ssh VPS sudo docker exec navireader python -m navireader.admin liste conteste

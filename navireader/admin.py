@@ -1,12 +1,14 @@
 """La modération, depuis le VPS : docker exec navireader python -m navireader.admin …
 
-Aucune route web n'y mène.
+Le panneau (/admin) fait le quotidien ; ses accès, eux, ne se donnent que d'ici.
 
     liste [etat]           les arrêts (a_confirmer, confirme, conteste, tranche)
     signalements           les noms signalés
     trancher CLE NOM       impose un nom
     rouvrir CLE            rend l'arrêt au vote
     supprimer CLE [NOM]    efface un nom, ou tout l'arrêt
+    cle-panneau NOM        une clé à usage unique pour que cette personne enregistre sa passkey
+    oublier-passkeys       ferme le panneau à toutes les passkeys
     exporter               les voix scellées, pour outils/moderation.py
     essai                  envoie un message d'essai sur Discord
     appliquer              lit sur l'entrée ce que outils/moderation.py a décidé
@@ -21,7 +23,7 @@ from pathlib import Path
 import aiohttp
 
 from .alertes import Discord
-from .base import Base, semaine
+from .base import Base
 from .config import Config
 
 
@@ -37,20 +39,17 @@ def main(args: list[str], base: Base, entree=sys.stdin, sortie=sys.stdout) -> in
             for l in base.db.execute("SELECT cle, nom, COUNT(*) FROM signalements GROUP BY cle, nom ORDER BY 3 DESC"):
                 dire(*l, sep="\t")
         case ["trancher", cle, nom]:
-            n = base.db.execute("UPDATE arrets SET tranche = ?, tranche_semaine = ? WHERE cle = ?",
-                                (nom, semaine(), cle)).rowcount
-            dire("Tranché." if n else "Arrêt inconnu.")
-            return 0 if n else 1
+            bon = base.trancher(cle, nom)
+            dire("Tranché." if bon else "Arrêt inconnu.")
+            return 0 if bon else 1
         case ["rouvrir", cle]:
-            base.db.execute("UPDATE arrets SET tranche = NULL, tranche_semaine = NULL WHERE cle = ?", (cle,))
-            base.balayer()
+            base.rouvrir(cle)
         case ["supprimer", cle, *nom]:
-            n = (base.db.execute("DELETE FROM voix WHERE cle = ? AND nom = ?", (cle, nom[0])) if nom
-                 else base.db.execute("DELETE FROM voix WHERE cle = ?", (cle,))).rowcount
-            base.db.execute("UPDATE arrets SET tranche = NULL WHERE cle = ? AND (? IS NULL OR tranche = ?)",
-                            (cle, nom[0] if nom else None, nom[0] if nom else None))
-            base.balayer()
-            dire(f"{n} voix effacée(s).")
+            dire(f"{base.supprimer(cle, nom[0] if nom else None)} voix effacée(s).")
+        case ["cle-panneau", nom] if 1 <= len(nom) <= 40:
+            dire(f"{base.nouvelle_cle(nom)}\nValable 15 minutes, une seule fois : ouvre {Config.origine}/admin et saisis-la.")
+        case ["oublier-passkeys"]:
+            dire(f"{base.db.execute('DELETE FROM passkeys').rowcount} passkey(s) oubliée(s).")
         case ["exporter"]:
             for cle, tag, nom, scelle in base.db.execute("SELECT cle, tag, nom, scelle FROM voix"):
                 dire(json.dumps({"cle": cle, "tag": tag.hex(), "nom": nom,

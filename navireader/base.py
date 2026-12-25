@@ -7,9 +7,14 @@ numéro de carte, aucune heure, et aucun lien lisible entre un appareil et ses a
   voix d'un appareil sur UN arrêt ; d'un arrêt à l'autre, elle change.
 - `voix.scelle` : l'identifiant de l'appareil, scellé avec la clé publique de modération.
   La clé privée n'est pas sur le serveur : lui-même ne peut pas le rouvrir.
+
+Les dernières tables sont celles du panneau. `journal` est daté : il ne note que ce que la
+modération y fait, jamais un envoi.
 """
 
+import datetime as dt
 import os
+import secrets
 import shutil
 import time
 from hashlib import sha256
@@ -42,6 +47,15 @@ CREATE TABLE IF NOT EXISTS signalements (
     cle TEXT NOT NULL, nom TEXT NOT NULL, tag BLOB NOT NULL,
     PRIMARY KEY (cle, nom, tag)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS passkeys (
+    id BLOB PRIMARY KEY, point BLOB NOT NULL, compteur INTEGER NOT NULL, nom TEXT NOT NULL, cree TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS cle_panneau (empreinte BLOB PRIMARY KEY, nom TEXT NOT NULL, expire INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS regles (cle TEXT PRIMARY KEY, corps TEXT NOT NULL, date TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS publications (
+    id INTEGER PRIMARY KEY, date TEXT NOT NULL, regles TEXT NOT NULL, annulee INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS journal (id INTEGER PRIMARY KEY, date TEXT NOT NULL, qui TEXT NOT NULL, texte TEXT NOT NULL);
 """
 
 
@@ -52,6 +66,10 @@ def semaine() -> int:
 def mois() -> int:
     t = time.gmtime()
     return t.tm_year * 12 + t.tm_mon
+
+
+def maintenant() -> str:
+    return dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
 
 
 class Base:
@@ -140,6 +158,52 @@ class Base:
             return False
         return self.db.execute("INSERT OR IGNORE INTO signalements VALUES (?, ?, ?)",
                                (cle, nom, self.tag(cle, tag))).rowcount == 1
+
+    # ── Modération
+
+    def trancher(self, cle: str, nom: str) -> bool:
+        return self.db.execute("UPDATE arrets SET tranche = ?, tranche_semaine = ? WHERE cle = ?",
+                               (nom, semaine(), cle)).rowcount == 1
+
+    def rouvrir(self, cle: str) -> None:
+        self.db.execute("UPDATE arrets SET tranche = NULL, tranche_semaine = NULL WHERE cle = ?", (cle,))
+        self.balayer()
+
+    def supprimer(self, cle: str, nom: str | None = None) -> int:
+        n = self.db.execute("DELETE FROM voix WHERE cle = ? AND (? IS NULL OR nom = ?)", (cle, nom, nom)).rowcount
+        self.db.execute("UPDATE arrets SET tranche = NULL WHERE cle = ? AND (? IS NULL OR tranche = ?)", (cle, nom, nom))
+        self.balayer()
+        return n
+
+    # ── Le panneau
+
+    def nouvelle_cle(self, nom: str, duree: int = 900) -> str:
+        """Une clé à usage unique pour que cette personne enregistre sa passkey. La précédente ne vaut plus."""
+        cle = "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(20))
+        self.db.execute("DELETE FROM cle_panneau")
+        self.db.execute("INSERT INTO cle_panneau VALUES (?, ?, ?)", (self._empreinte_cle(cle), nom, int(time.time()) + duree))
+        return "-".join(cle[i:i + 5] for i in range(0, 20, 5))
+
+    @staticmethod
+    def _empreinte_cle(cle: str) -> bytes:
+        return sha256("".join(c for c in cle.upper() if c.isalnum()).encode()).digest()
+
+    def cle_attendue(self) -> bool:
+        return bool(self.db.execute("SELECT 1 FROM cle_panneau WHERE expire > ?", (int(time.time()),)).fetchone())
+
+    def cle_pour(self, cle: str) -> str | None:
+        """À qui cette clé a été donnée, si elle vaut encore."""
+        l = self.db.execute("SELECT nom FROM cle_panneau WHERE empreinte = ? AND expire > ?",
+                            (self._empreinte_cle(cle), int(time.time()))).fetchone()
+        return l and l[0]
+
+    def consommer_cle(self, cle: str) -> bool:
+        return self.db.execute("DELETE FROM cle_panneau WHERE empreinte = ? AND expire > ?",
+                               (self._empreinte_cle(cle), int(time.time()))).rowcount == 1
+
+    def noter(self, qui: str, texte: str) -> None:
+        self.db.execute("INSERT INTO journal (date, qui, texte) VALUES (?, ?, ?)", (maintenant(), qui, texte))
+        self.db.execute("DELETE FROM journal WHERE id <= (SELECT MAX(id) FROM journal) - 300")
 
     # ── Lecture
 

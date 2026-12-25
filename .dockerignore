@@ -2,3 +2,4 @@
 .venv
 .env
 tests
+donnees/catalogue.db

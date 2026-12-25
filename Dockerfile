@@ -10,6 +10,8 @@ COPY --from=roues /roues /tmp/roues
 RUN pip install --no-cache-dir --no-index /tmp/roues/*.whl && rm -rf /tmp/roues
 COPY navireader navireader
 COPY donnees donnees
+# Les tables de l'app, rangées pour le panneau : trop lourdes à relire dans les 160 Mo du conteneur.
+RUN python -m navireader.catalogue
 # /data appartient à l'utilisateur du service : le volume en hérite à sa création.
 RUN useradd -r -u 10001 navireader && install -d -o navireader -m 700 /data
 USER navireader

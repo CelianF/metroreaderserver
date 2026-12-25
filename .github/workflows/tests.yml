@@ -19,3 +19,21 @@ jobs:
       - uses: actions/checkout@v4
       - run: shellcheck -S warning deploiement/*.sh tests/*.sh
       - run: tests/deploiement.sh
+  # L'image telle que le VPS la lance : mêmes limites, et le panneau qui répond dedans.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t navireader:essai .
+      - name: Lancer avec les limites du VPS
+        run: |
+          docker run -d --name essai --read-only --tmpfs /tmp --cap-drop ALL --memory 160m --memory-swap 160m \
+            --cpus 0.5 --pids-limit 64 --security-opt no-new-privileges:true -v essai:/data -p 8080:8080 \
+            -e CLE_BASE="$(openssl rand -hex 32)" -e CLE_DEFIS="$(openssl rand -hex 32)" \
+            -e CLE_MODERATION_PUBLIQUE="$(openssl rand -hex 32)" navireader:essai
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors localhost:8080/v1/sante
+          curl -sf localhost:8080/admin | grep -q panneau.js
+          docker exec essai python -m navireader.admin cle-panneau Essai > /dev/null
+          docker exec essai cat /sys/fs/cgroup/memory.peak
+          test "$(docker inspect -f '{{.State.OOMKilled}} {{.RestartCount}}' essai)" = "false 0"

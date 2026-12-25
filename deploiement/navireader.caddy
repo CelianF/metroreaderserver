@@ -23,6 +23,13 @@ navireader.transiplan.fr {
 		root * /srv/sites/navireader
 		file_server
 	}
+	# Les polices du panneau : celles que l'éditeur Transiplan sert déjà. Sous licence, elles restent
+	# hors de ce dépôt public ; sans elles, le panneau prend la police du système.
+	handle_path /admin/fonts/* {
+		header Cache-Control "public, max-age=604800"
+		root * /srv/sites/transiplan-beta/current/fonts
+		file_server
+	}
 	handle {
 		reverse_proxy navireader:8080 {
 			transport http {
