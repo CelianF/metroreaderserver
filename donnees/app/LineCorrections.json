@@ -192,5 +192,15 @@
     "constate": "2026-11-13",
     "raison": "Prouvé : une validation de tram à l'arrêt 62949 (Rouget de Lisle, T9) écrit l'exploitant 6 et la course 18, et le voyageur confirme un trajet T9 dans le sens retour. Déduit : la course 18 serait le double de la 9, comme le RER B (18 pour 9 × 2) ; aucune autre validation ne l'a encore montré. Le référentiel ne publie aucune course 18 pour le T9.",
     "fonde_sur": "validation observée"
+  },
+  {
+    "provider_id": 12,
+    "line_id": 12,
+    "mode": "Métro",
+    "public_id": "C01384",
+    "remplace": null,
+    "constate": "2026-09-08",
+    "raison": "Aéroport d'Orly, avant que ses valideurs passent de l'exploitant 12 (RATP Dev) à l'exploitant 11 (Keolis) : la course 12 s'y écrit par défaut et s'affichait « Métro 12 ». Le voyageur y lit la 14.",
+    "fonde_sur": "validation observée"
   }
 ]
