@@ -5,6 +5,8 @@ tirée depuis le VPS (`python -m navireader.admin cle-panneau`) ou depuis le pan
 Les sessions vivent en mémoire : un redémarrage les ferme toutes.
 """
 
+from __future__ import annotations
+
 import datetime as dt
 import hmac
 import json
