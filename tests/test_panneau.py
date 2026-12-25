@@ -324,6 +324,15 @@ def test_avancement(tmp_path):
     lancer(f)
 
 
+def test_orlyval_et_funiculaire_complets():
+    """Orlyval ne se valide qu'à Antony ; les deux gares du funiculaire partagent leur code."""
+    cat = catalogue.ouvrir()
+    couverts = lambda ident: {(n, c) for n, c in cat.execute(
+        "SELECT a.nom, c.code FROM arrets a LEFT JOIN couverture c ON c.ligne = a.ligne AND c.rang = a.rang WHERE a.ligne = ?", (ident,))}
+    assert couverts("C01388") == {("Antony", 9393), ("Antony", 14929)}
+    assert couverts("C01385") == {("Funiculaire Gare basse", 15904), ("Funiculaire Gare haute", 15904)}
+
+
 def test_une_cle_par_personne(tmp_path):
     """Deux personnes peuvent être invitées ensemble ; une nouvelle clé ne remplace que la sienne."""
     base = Base(tmp_path / "b.db", os.urandom(32), bytes(PrivateKey.generate().public_key))
@@ -363,4 +372,7 @@ def test_pages(tmp_path):
                 r = await b.c.get(chemin)
                 assert r.status == 200 and "script-src 'self'" in r.headers["Content-Security-Policy"]
                 assert "unsafe" not in r.headers["Content-Security-Policy"] and r.headers["X-Robots-Tag"]
+            r = await b.c.get("/admin/logos/metro-14.svg")
+            assert r.status == 200 and r.content_type == "image/svg+xml" and "sandbox" in r.headers["Content-Security-Policy"]
+            assert (await b.c.get("/admin/logos/..%2Findex.html")).status == 404
     lancer(f)

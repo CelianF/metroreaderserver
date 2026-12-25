@@ -32,7 +32,7 @@ COOKIE = "__Host-panneau"
 INACTIVITE, SESSION_MAX, DUREE_DEFI = 30 * 60, 12 * 3600, 300
 ENTETES = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
-                               "img-src data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+                               "img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Permissions-Policy": "publickey-credentials-get=(self), publickey-credentials-create=(self)",
@@ -139,6 +139,15 @@ class Panneau:
             async def page(_, corps=corps, sorte=sorte):
                 return web.Response(body=corps, content_type=sorte, charset="utf-8", headers=ENTETES)
             app.router.add_get(chemin, page)
+        logos = {f.name: f.read_bytes() for f in (WEB / "logos").glob("*.svg")}
+
+        async def logo(r):
+            if (corps := logos.get(r.match_info["nom"])) is None:
+                raise web.HTTPNotFound(headers=ENTETES)
+            return web.Response(body=corps, content_type="image/svg+xml", headers={
+                **ENTETES, "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+                "Cache-Control": "public, max-age=604800"})
+        app.router.add_get("/admin/logos/{nom}", logo)
         app.router.add_get("/admin/", self._vers_admin)
         api = "/admin/api/"
         app.router.add_get(api + "porte", self.route(self.g_porte, ouverte=True))

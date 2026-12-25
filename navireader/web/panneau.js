@@ -110,12 +110,30 @@ async function entrer(tout = true) {
 
 let lignes = new Map(), exploitants = {}, conflits = null;
 const vue = { onglet: "avancement", par: "lignes", mode: "Métro", etat: "tous", cherche: "" };
-const FORMES = { "Métro": "metro", Funiculaire: "train", Tramway: "tram", Train: "train" };
-const indice = id => {
-  const l = lignes.get(id), forme = l && FORMES[l.mode], court = l && l.nom.length < 4, e = h("span", { class: "indice " + (forme === "metro" && !court ? "" : forme ?? ""), title: l?.nom }, l?.nom ?? id);
-  if (forme === "tram") { e.style.borderColor = "#" + l.fond; e.style.background = "#fff"; e.style.color = "#25303b"; }
-  else if (l?.fond) { e.style.background = "#" + l.fond; e.style.color = "#" + l.encre; }
+/** Le logo officiel d'une ligne, celui du plan Transiplan. Les bus et les TER n'en ont pas : un bloc à leur couleur. */
+const logoDe = ({ nom, mode }) => {
+  const n = nom.toLowerCase();
+  if (mode === "Métro") return /^(\d+|3b|7b)$/.test(n) ? "metro-" + n.replace("b", "bis") : null;
+  if (mode === "RER" || mode === "Transilien") return (mode === "RER" ? "rer-" : "train-") + n;
+  if (mode === "Tramway") return "tram-" + n.slice(1);
+  if (mode === "Câble") return "cable-1";
+  if (mode === "Funiculaire") return "funiculaire";
+  if (n === "orlyval") return "orlyval";
+  if (n === "tvm") return "tvm";
+  return /^tzen ?[14]$/.test(n) ? "tzen-" + n.at(-1) : null;
+};
+const image = (fichier, props) => h("img", { src: `/admin/logos/${fichier}.svg`, ...props });
+const bloc = l => {
+  const e = h("span", { class: "indice", title: l?.nom }, l?.nom ?? "?");
+  if (l?.fond) { e.style.background = "#" + l.fond; e.style.color = "#" + l.encre; }
   return e;
+};
+const indice = id => {
+  const l = lignes.get(id), logo = l && logoDe(l);
+  if (!logo) return bloc(l ?? { nom: id });
+  const i = image(logo, { class: "logo", alt: l.nom, title: l.nom });
+  i.addEventListener("error", () => i.replaceWith(bloc(l)));
+  return i;
 };
 const famille = m => m === "Métro" || m === "Funiculaire" ? "Métro" : m === "Tramway" || m === "Câble" ? "Tram" : /Bus/.test(m) ? "Bus" : "Train";
 const ordreLigne = (a, b) => (lignes.get(a)?.nom ?? a).localeCompare(lignes.get(b)?.nom ?? b, "fr", { numeric: true });
@@ -153,7 +171,7 @@ async function montrer(onglet) {
 const choix = (options, actuel, f) => h("div", { class: "choix", role: "group" }, options.map(([v, t]) =>
   h("button", { type: "button", "aria-pressed": String(v === actuel), onclick: () => f(v) }, t)));
 const vide = texte => h("p", { class: "note" }, texte);
-const bandeau = (titre, plus) => h("h2", {}, titre, plus != null && h("small", {}, plus));
+const bandeau = (titre, plus, modes = []) => h("h2", {}, modes.map(m => image("mode-" + m, { alt: "" })), h("span", {}, titre), plus != null && h("small", {}, plus));
 const nouvelle = () => h("button", { class: "bouton", onclick: () => regler() }, "Nouvelle règle");
 /** Une recherche qui ne redessine que sa liste, pour garder le clavier ouvert. */
 function cherchable(invite, dessiner, ...outils) {
@@ -186,7 +204,7 @@ async function avancement() {
   const toutes = d.lignes.filter(x => lignes.has(x[0]) && x[1]).map(([id, ...c]) => ({ id, c })).sort((a, b) => ordreLigne(a.id, b.id));
   const reseaux = d.exploitants.map(([e, nom, dsp, n, vu, table, deduit, l]) => ({ e, nom, dsp, c: [n, vu, table, deduit], l })).filter(x => x.c[0]);
   const lots = reseaux.filter(x => x.dsp).sort((a, b) => a.dsp - b.dsp), autres = reseaux.filter(x => !x.dsp);
-  const bloc = (titre, l, corps) => l.length > 0 && [bandeau(titre, part(somme(l.map(x => x.c)))), corps];
+  const section = (titre, l, corps, modes) => l.length > 0 && [bandeau(titre, part(somme(l.map(x => x.c))), modes), corps];
   const liste = l => h("div", { class: "deux" }, l.map(rangReseau(toutes)));
   return cherchable("Ligne, réseau, DSP ou exploitant", q => {
     if (q) {
@@ -195,8 +213,8 @@ async function avancement() {
       return [r.length > 0 && [bandeau("Réseaux", r.length), liste(r)], l.length > 0 && [bandeau("Lignes", l.length), coupee(l, rangLigne, "deux")]];
     }
     const mode = m => toutes.filter(x => famille(lignes.get(x.id).mode) === m);
-    return [["Métro", "Métro"], ["Train", "Train et RER"], ["Tram", "Tram et câble"]].map(([m, titre]) => bloc(titre, mode(m), tableau(mode(m))))
-      .concat([bloc("Réseaux de bus", lots, liste(lots)), bloc("Hors délégation", autres, liste(autres))]);
+    return [["Métro", "Métro", ["metro"]], ["Train", "Train et RER", ["train", "rer"]], ["Tram", "Tram et câble", ["tram", "cable"]]].map(([m, titre, logos]) => section(titre, mode(m), tableau(mode(m)), logos))
+      .concat([section("Réseaux de bus", lots, liste(lots), ["bus"]), section("Hors délégation", autres, liste(autres))]);
   });
 }
 function detailReseau(x, toutes) {

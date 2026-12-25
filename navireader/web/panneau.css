@@ -38,7 +38,9 @@ main { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
 .outils { padding: 12px var(--marge); display: grid; gap: 12px; }
 
 /* Bandeaux, comme le cartouche du plan */
-h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px var(--marge); background: var(--anthracite); color: var(--blanc); font: 700 1rem/1.25 var(--titres); }
+h2 { display: flex; align-items: baseline; gap: 8px; padding: 8px var(--marge); background: var(--anthracite); color: var(--blanc); font: 700 1rem/1.25 var(--titres); }
+h2 img { height: 22px; width: auto; filter: invert(1); align-self: center; }
+h2 span { flex: 1; }
 h2 small { font: 400 .875rem/1.25 var(--dense); color: var(--sur-barre); white-space: nowrap; }
 .note { padding: 12px var(--marge); color: var(--texte-2); font-size: .875rem; }
 
@@ -55,13 +57,12 @@ h2 small { font: 400 .875rem/1.25 var(--dense); color: var(--sur-barre); white-s
 .marque { flex: none; font-size: .875rem; color: var(--texte-2); }
 .marque.vif { color: var(--rouge); font-weight: 700; } .marque.bon { color: var(--vert); } .marque.neuf { font-weight: 700; color: var(--anthracite); }
 
-/* Indices de lignes : rond pour le métro, carré pour les trains, deux filets pour le tram, bloc pour le bus */
+/* Lignes : le logo officiel, ou un bloc à la couleur de la ligne pour les bus et les TER */
+.logo { flex: none; display: block; height: 28px; width: auto; }
 .indice { flex: none; display: inline-block; max-width: 8rem; height: 28px; min-width: 28px; padding: 0 6px; border-radius: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font: 700 .9375rem/28px var(--dense); background: var(--anthracite); color: var(--blanc); }
-.indice.metro { width: 28px; padding: 0; border-radius: 50%; }
-.indice.train { border-radius: 6px; }
-.indice.tram { padding: 0 2px; border-radius: 0; border: solid; border-width: 3px 0; line-height: 22px; }
 .indices { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .rang > .indice { flex: 0 1 auto; max-width: none; margin-right: auto; }
+.rang > .logo { margin-right: auto; }
 main > .cache + h2 { border-top: 1px solid rgb(255 255 255 / 20%); }
 .rang > .case { flex: none; width: 60px; margin: 0; }
 
@@ -87,7 +88,8 @@ dialog { position: fixed; inset: 0 0 0 auto; width: 100%; max-width: none; heigh
 dialog::backdrop { background: rgb(37 48 59 / 40%); }
 .entete { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--anthracite); color: var(--blanc); padding: calc(6px + env(safe-area-inset-top)) var(--marge) 6px; }
 .entete h1 { font: 700 1.125rem/1.25 var(--titres); overflow-wrap: anywhere; display: flex; align-items: center; gap: 12px; }
-.entete h1 .indice.tram { background: var(--blanc); }
+/* Les logos à lettres noires ne se lisent que sur du blanc. */
+.entete h1 .logo { background: var(--blanc); border-radius: 6px; padding: 2px; height: 32px; }
 .corps { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .corps h2 { background: #e6eaee; color: var(--anthracite); }
 .corps h2 small { color: var(--texte-2); }

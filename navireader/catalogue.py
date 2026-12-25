@@ -44,6 +44,15 @@ CREATE INDEX i_codes ON codes (exploitant, mode, code);
 LISTES = {2: (1,), 3: (59, 3), 6: (6, 222), 19: (19, 1)}
 
 
+# Ce que l'app sait lire sans que la table le dise. Orlyval ne se valide qu'à Antony : ses deux gares
+# d'Orly n'ont pas de portiques. Les deux gares du funiculaire écrivent le même code (deux passages
+# sur une carte le 8 novembre 2026, par deux lignes de portiques), donc il les couvre toutes les deux.
+SANS_PORTIQUE = {"C01388": {"Orly 1-2-3", "Orly 4"}}
+COURSES_DE_L_APP = [(14, 29, "Métro", "C01388")]
+CODES_DE_L_APP = {(14, "Métro", 9393): [("C01388", "Antony")], (59, "Métro", 14929): [("C01388", "Antony")],
+                  (59, "Métro", 15904): [("C01385", "Funiculaire Gare basse"), ("C01385", "Funiculaire Gare haute")]}
+
+
 def listes(exploitant: int) -> tuple[int, ...]:
     return LISTES.get(exploitant, (exploitant,))
 
@@ -72,6 +81,8 @@ def construire(cible: Path, donnees: Path = DONNEES) -> None:
     db.executescript(SCHEMA)
     referentiel, stations = lire("referentiel.json")["lignes"], lire("app/NavigoStations.json")
     navigo = lire("app/NavigoLines.json")
+    for ident, noms in SANS_PORTIQUE.items():
+        referentiel[ident]["arrets"] = [a for a in referentiel[ident]["arrets"] if a[0] not in noms]
 
     # `connue` : l'app retrouve cette ligne d'elle-même dans NavigoLines.
     lignes = {}
@@ -82,7 +93,7 @@ def construire(cible: Path, donnees: Path = DONNEES) -> None:
     db.executemany("INSERT INTO lignes VALUES (?, ?, ?, ?, ?, ?)", [(i, *v) for i, v in lignes.items()])
     db.executemany("INSERT INTO courses VALUES (?, ?, ?, ?)", [
         (l["provider_id"], l["line_id"], l["mode"], l["public_id"]) for l in navigo
-        if l["provider_id"] is not None and l["line_id"] is not None])
+        if l["provider_id"] is not None and l["line_id"] is not None] + COURSES_DE_L_APP)
     par_course = defaultdict(set)
     for l in navigo:
         par_course[l["provider_id"], l["line_id"], l["mode"]].add(l["public_id"])
@@ -125,6 +136,8 @@ def construire(cible: Path, donnees: Path = DONNEES) -> None:
             db.execute("INSERT INTO code_lignes VALUES (?, ?)", (i, ident))
             if (r := rang(ident, s["name"], s["lat"], s["lon"])) is not None:
                 couvre(ident, r, s["provider_id"], s["mode"], s["location_id"], TABLE)
+        for ident, nom in CODES_DE_L_APP.get((s["provider_id"], s["mode"], s["location_id"]), ()):
+            couvre(ident, par_nom[ident][comparable_vite(nom)], s["provider_id"], s["mode"], s["location_id"], TABLE)
         for ident in () if s["lines"] else des_courses(s):
             if (r := rang(ident, s["name"], s["lat"], s["lon"])) is not None:
                 couvre(ident, r, s["provider_id"], s["mode"], s["location_id"], TABLE)
