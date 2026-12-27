@@ -35,7 +35,7 @@
     { "code": "0x5016", "name": "Bus-Tram (Réduit)", "icon": "ic_ticketing_ticket", "duration": 5400 },
     { "code": "0x5018", "name": "Métro-Train-RER (Réduit)", "icon": "ic_ticketing_ticket" },
     { "code": "0x501B", "name": "Paris <> Aéroports (Réduit)", "icon": "ic_ticketing_orly_roissy" },
-    { "code": "0x5020", "name": "Paris Région <> Hors IDF (DHK)", "icon": "ic_ticketing_ticket" },
+    { "code": "0x5020", "name": "Paris Région <> hors Île-de-France", "icon": "ic_ticketing_ticket" },
     { "code": "0x8001", "name": "Pass Interne" },
     { "code": "0x8003", "name": "Navigo Solidarité Gratuit", "icon": "ic_ticketing_default" },
     { "code": "0x8010", "name": "Pass'Local Versailles" }
